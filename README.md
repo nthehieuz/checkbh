@@ -8,7 +8,7 @@ Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages,
 ## Sử dụng và cập nhật
 Mở index.html hoặc chạy `python3 -m http.server 8000`. Sửa danh sách đơn vị bảo hành ở đầu app.js. Chỉ bổ sung cổng chính thức và adapter khi có API hợp lệ. Không lưu token, mật khẩu, hoặc dữ liệu khách hàng vào repository công khai.
 
-Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật tùy chọn. Vĩnh Xuân chưa kiểm thử truy cập trực tiếp; Synnex FPT là cổng xác thực hàng chính hãng, chưa xác nhận thời hạn bảo hành.
+Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật tùy chọn. Cổng Vĩnh Xuân chưa truy cập được từ môi trường kiểm thử; Synnex FPT là cổng xác thực hàng chính hãng, chưa xác nhận thời hạn bảo hành.
 
 ## Nguồn bổ sung
 - ASUS (chính hãng): https://www.asus.com/vn/support/warranty-status-inquiry/8/ — Nhập S/N và đồng ý chính sách bảo mật trên trang ASUS. Kết quả theo quy định hãng.
@@ -36,3 +36,5 @@ Chọn Tất cả nguồn tự động rồi bấm Tra tất cả. Thông báo t
 
 ## Nguồn bổ sung (v5)
 Thêm PKComputer (API tìm số serial công khai), Song Hùng và Minh Khang (biểu mẫu tra cứu công khai, lấy mã xác thực phiên mới tại cổng gốc trước mỗi yêu cầu). Không lưu cookie hoặc mã xác thực phiên vào mã nguồn; không dùng API riêng của dịch vụ tổng hợp khác. Kiểm tra kết quả có dữ liệu bằng fixture; cần serial hợp lệ để kiểm chứng phản hồi thực tế dương tính.
+
+- Kiểm thử backend triển khai ngày 22/12/2026: tám nguồn phản hồi HTTP thành công khi tra serial giả; bảy nguồn báo không tìm thấy và Viễn Sơn trả bảng không có dữ liệu. Không thay thế kiểm thử serial hợp lệ.
