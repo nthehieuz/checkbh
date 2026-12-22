@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101a2f"><meta name="description" content="Cổng tra cứu bảo hành linh kiện máy tính theo serial của Thế Hiếu Tech.">
 <title>Tra cứu bảo hành | Thế Hiếu Tech</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <aside class="sidebar">
@@ -21,14 +21,14 @@
  <header class="topbar"><div class="crumb">Công cụ <span>/</span> <b id="crumb">Tra cứu bảo hành</b></div><button class="privacy" id="privacyBtn"><span class="shield">✓</span> Quyền riêng tư</button></header>
  <div class="content">
  <section id="lookup" class="view">
-   <div class="page-heading"><div><div class="eyebrow"><span class="pulse"></span> TRUNG TÂM TRA CỨU</div><h1>Kiểm tra bảo hành</h1><p>Tra cứu linh kiện máy tính theo serial từ hãng sản xuất, nhà phân phối và cửa hàng.</p></div><span class="mode-pill">Tra cứu tự động • Thử nghiệm</span></div>
+   <div class="page-heading"><div><div class="eyebrow"><span class="pulse"></span> TRUNG TÂM TRA CỨU</div><h1>Kiểm tra bảo hành</h1><p>Tra cứu linh kiện máy tính theo serial từ hãng sản xuất, nhà phân phối và cửa hàng.</p></div><span class="mode-pill">Tra cứu trực tiếp</span></div>
    <div class="lookup-card">
      <div class="lookup-main"><label for="serial">Số serial sản phẩm (S/N)</label><form id="lookupForm"><div class="input-wrap"><span class="barcode" aria-hidden="true"></span><input id="serial" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Nhập số serial trên tem sản phẩm" maxlength="100" required><button type="button" class="clear" id="clearSerial" aria-label="Xóa serial">×</button></div>
-       <label for="provider">Đơn vị bảo hành</label><div class="form-row"><select id="provider"><option value="all">Tất cả đơn vị</option></select><button class="primary" type="submit"><span class="icon-search small"></span> Tra cứu</button></div><p class="form-error" id="inputError" role="alert"></p>
-     </form><p class="hint">Không biết đơn vị bảo hành? Chọn tất cả để tìm các nguồn tự động và xem các cổng chính thức.</p></div>
+       <label for="provider">Đơn vị bảo hành</label><div class="form-row"><select id="provider"><option value="all">Tất cả nguồn tự động</option></select><button class="primary" id="lookupSubmit" type="submit"><span class="icon-search small"></span> <span id="lookupSubmitText">Tra tất cả</span></button></div><p class="form-error" id="inputError" role="alert"></p>
+     <p class="hint consent-hint" id="lookupConsent"></p></form></div>
      <div class="lookup-aside"><div class="serial-demo"><div class="demo-top">PRODUCT LABEL <span>S/N</span></div><div class="demo-barcode"></div><div class="demo-number">SN •••• •••• ••••</div></div><h3>Tìm số serial ở đâu?</h3><p>Trên tem dán ở mặt dưới laptop, mặt sau GPU, mainboard, ổ cứng hoặc hộp sản phẩm.</p><button class="text-btn" id="helpBtn2">Hướng dẫn tìm serial</button></div>
    </div>
-   <div class="notice"><span class="notice-icon">i</span><div><b>Tra cứu qua cổng chính thức</b><p>Tra cứu tự động đang thử nghiệm với Linaco, LMC và KCCSHOP. Các nguồn khác vẫn hỗ trợ mở cổng chính thức. Xác nhận kết quả tại cổng gốc khi cần.</p></div></div>
+   <div class="notice"><span class="notice-icon">i</span><div><b>Tra cứu trực tiếp trên CheckBH</b><p>Hiển thị dữ liệu từ Digiworld, Viễn Sơn, Linaco, LMC và KCCSHOP ngay trên trang. Các nguồn còn lại đang chờ tích hợp.</p></div></div>
    <section id="results" class="results" hidden aria-live="polite"></section>
    <div class="section-head"><div><h2>Đơn vị bảo hành</h2><p>Chọn cổng phù hợp với tem bảo hành trên sản phẩm.</p></div><button class="text-btn" data-nav="directory">Xem danh sách đầy đủ</button></div>
    <div class="provider-grid" id="providerGrid"></div>
@@ -48,5 +48,5 @@
 </main>
 <dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="closeModal" class="clear" aria-label="Đóng">×</button></div><div id="modalBody"></div></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=3" defer></script></body></html>
+<script src="app.js?v=4" defer></script></body></html>
 

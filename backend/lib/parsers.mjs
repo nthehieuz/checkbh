@@ -53,3 +53,41 @@ export function parseKcc(html,serial,now=new Date()){
  const active=hasClass(html,'is-active'),expired=hasClass(html,'is-expired');
  return {status:'found',serial:serialFound,product:get('san pham','ten san pham','ten hang hoa'),productCode:get('ma san pham','ma hang hoa'),purchaseDate:iso(parseDate(get('ngay mua','ngay mua hang','ngay ban','ngay xuat'))),expiry:iso(expiry),remainingDays:days,warrantyStatus:active&&!expired?'active':expired&&!active?'expired':statusDays(days)};
 }
+
+// Parse only whitelisted visible table labels. Upstream HTML is never forwarded.
+function tableRecords(html){
+ const records=[];
+ for(const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)){
+  const rs=Array.from(table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi),r=>Array.from(r[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi),c=>strip(c[1])));
+  const kv=Object.create(null);for(const row of rs)if(row.length===2&&row[0])kv[norm(row[0])]=row[1];
+  if(Object.keys(kv).length)records.push(kv);
+  for(let i=0;i<rs.length-1;i++){const h=rs[i];if(h.length<2||!h.some(s=>['serial','so serial','so seri','serial number','s/n','imei'].includes(norm(s))))continue;
+   for(const row of rs.slice(i+1))if(row.length===h.length){const rec=Object.create(null);h.forEach((k,j)=>{rec[norm(k)]=row[j];});records.push(rec);}
+  }
+ }return records;
+}
+function getField(rec,...keys){return keys.map(k=>rec[k]).find(v=>typeof v==='string'&&v.trim())||null;}
+export function parseDgw(html,serial,now=new Date()){
+ if(typeof html!=='string')return invalid();
+ for(const msg of html.matchAll(/<div\b[^>]*class=["'][^"']*\bmessage\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)){
+  if(norm(strip(msg[1]))==='khong tim thay san pham')return notFound();
+ }
+ const candidates=tableRecords(html).filter(r=>canon(getField(r,'serial','so serial','so seri','serial number','s/n','imei','serial/imei','so series'))===canon(serial));
+ if(candidates.length!==1)return invalid();
+ const v=candidates[0],expiry=parseDate(getField(v,'ngay het han','het han bao hanh','ngay het han bao hanh','bao hanh den','han bao hanh','warranty expiry','expiry date','end date'));
+ const days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ const status=norm(getField(v,'trang thai','tinh trang bao hanh','thong tin bao hanh')||'');
+ return {status:'found',serial,product:getField(v,'san pham','ten san pham','ten hang','ten hang hoa','product','item name'),productCode:getField(v,'ma san pham','ma hang','ma hang hoa','model','item model'),purchaseDate:iso(parseDate(getField(v,'ngay mua','ngay mua hang','ngay ban','ngay xuat'))),expiry:iso(expiry),remainingDays:days,warrantyStatus:status==='con bao hanh'?'active':status==='het bao hanh'?'expired':statusDays(days)};
+}
+export function parseMicrostar(html,serial,now=new Date()){
+ if(typeof html!=='string'||!hasClass(html,'ketqua'))return invalid();
+ const matches=tableRecords(html).filter(r=>['category','brand','item model','item name','warranty'].every(k=>Object.hasOwn(r,k)));
+ if(matches.length!==1)return invalid();
+ const v=matches[0];if(!getField(v,'item name','item model','warranty','brand','category'))return {status:'no_data'};
+ // The official form provides a single lookup by serial; the returned product table has no serial column.
+ // Accept only when a product name or model actually appears.
+ if(!getField(v,'item name','item model'))return invalid();
+ const warranty=getField(v,'warranty'),expiry=parseDate(warranty),days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ const normalized=norm(warranty||'');
+ return {status:'found',serial,serialFromRequest:true,product:getField(v,'item name'),productCode:getField(v,'item model'),brand:getField(v,'brand'),warrantyText:warranty,expiry:iso(expiry),remainingDays:days,warrantyStatus:normalized==='het bao hanh'?'expired':normalized==='con bao hanh'?'active':statusDays(days)};
+}

@@ -24,3 +24,30 @@ footer{display:flex;justify-content:space-between;gap:16px;margin:40px 0 0;paddi
 .auto-detail dt{color:#62738b}.auto-detail dd{margin:0;overflow-wrap:anywhere;color:#25344c}
 .auto-result-card a{display:inline-block;margin-top:6px}
 @media(max-width:640px){.auto-panel{padding:15px 12px}.auto-detail{grid-template-columns:minmax(95px,auto) minmax(0,1fr);gap:6px 8px}}
+
+/* One-click result flow: prioritize confirmed product results over fallback links. */
+.consent-hint{font-size:.82rem;line-height:1.55;margin:.7rem 0 0!important;color:#64748b}
+.auto-panel{background:transparent;border-block:0;padding:8px 22px 20px}
+.auto-panel h3{font-size:1.12rem;margin-bottom:8px}
+.auto-progress{display:flex;gap:12px;align-items:center;background:#eff5fd;border:1px solid #dce6f5;border-radius:10px;padding:14px}
+.auto-progress p{margin:0;font-size:.92rem}
+.lookup-spinner{display:block;width:21px;height:21px;flex:none;border:2px solid #c6d8ee;border-top-color:#2462bd;border-radius:50%;animation:lookup-spin 0.8s linear infinite}
+@keyframes lookup-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.lookup-spinner{animation:none}}
+.auto-summary{font-size:.92rem;color:#465b75}
+.auto-summary-error{background:#fff1f2;border:1px solid #f3c6cf;padding:12px;border-radius:8px;color:#8c2036}
+.auto-result-card{border-radius:11px;padding:16px;box-shadow:0 2px 6px #162d4d08}
+.auto-found{border-color:#6da3e0;border-left:4px solid #2462bd;padding:20px}
+.auto-result-head{border-bottom:1px solid #e5eaf2;padding-bottom:12px}
+.auto-found .provider-name{font-size:1.25rem;font-weight:700}
+.auto-found .provider-logo{width:50px;height:50px}
+.auto-detail{grid-template-columns:minmax(115px,auto) minmax(0,1fr);gap:9px 16px;font-size:.94rem;margin:16px 0}
+.auto-detail dd{font-weight:600}
+.auto-other,.manual-ports{border:1px solid #e0e7f2;border-radius:10px;padding:12px;margin:4px 0}
+.auto-other summary,.manual-ports summary{font-weight:600;color:#4b6079;cursor:pointer;font-size:.91rem;padding:6px}
+.auto-other .auto-result-card{margin-top:10px;box-shadow:none}
+.manual-ports{margin:0 22px 22px}
+.manual-note{padding:8px;font-size:.85rem;color:#69798b}
+.manual-ports .result-row{padding-left:8px;padding-right:8px}
+#lookupSubmit:disabled{opacity:.65;cursor:wait}
+@media(max-width:640px){.auto-panel{padding:8px 12px 15px}.manual-ports{margin:0 12px 14px}.auto-found{padding:13px}}

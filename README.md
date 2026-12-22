@@ -1,6 +1,6 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu tự động thử nghiệm Linaco, LMC và KCCSHOP qua backend; 16 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Digiworld, Viễn Sơn, Linaco, LMC và KCCSHOP qua backend; 14 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
@@ -26,7 +26,10 @@ Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật t
 
 ## Backend tra cứu tự động (thử nghiệm)
 - Hosting hiện tại: `https://checkbh.piledteal256.chatgpt.site/api/lookup`. Frontend GitHub Pages vẫn hoạt động tại địa chỉ cũ.
-- Backend chỉ nhận POST JSON chứa `serial`, `providers` (tối đa ba ID được phép), `consent: true`; không có kho lưu S/N hoặc thông tin khách hàng. Giới hạn truy vấn theo từng instance, không thay thế rate limit cấp hạ tầng nếu lưu lượng tăng.
-- Linaco, LMC, KCCSHOP dùng luồng tra cứu công khai của cổng nguồn. Kiểm thử thực tế bằng serial giả chỉ xác nhận phản hồi không tìm thấy; kết quả có sản phẩm được kiểm thử bằng fixture, chưa xác thực bằng serial thật. Nếu thay đổi cấu trúc dữ liệu, trả trạng thái chưa xác minh/lỗi thay vì đoán hạn bảo hành.
+- Backend chỉ nhận POST JSON chứa `serial`, `providers` (tối đa năm ID được phép), `consent: true`; không có kho lưu S/N hoặc thông tin khách hàng. Giới hạn truy vấn theo từng instance, không thay thế rate limit cấp hạ tầng nếu lưu lượng tăng.
+- Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP dùng luồng tra cứu công khai của cổng nguồn. Kiểm thử thực tế bằng serial giả xác nhận luồng phản hồi không tìm thấy hoặc không có dữ liệu (Viễn Sơn); kết quả có sản phẩm được kiểm thử bằng fixture, chưa xác thực bằng serial thật. Nếu thay đổi cấu trúc dữ liệu, trả trạng thái chưa xác minh/lỗi thay vì đoán hạn bảo hành.
 - LMC tính hạn từ ngày bán và số tháng theo cách hiển thị tại cổng gốc; kết quả ghi rõ ngày hết hạn được tính. Các nguồn thiếu trường trả trạng thái chưa xác minh; đối chiếu cổng chính thức khi cần.
 - Mở terminal: `cd backend && npm test`. Có thể đưa backend lên Vercel ở bước tiếp theo (Root Directory: backend); cập nhật `apiUrl` ở app.js sau khi kiểm chứng hosting mới. Không cần đưa API key hay token lên GitHub.
+
+## Trải nghiệm tra cứu trực tiếp
+Chọn Tất cả nguồn tự động rồi bấm Tra tất cả. Thông báo trước nút/ở biểu mẫu nêu rõ các đơn vị nhận serial; không tự gửi khi người dùng nhập hoặc chọn nguồn. Kết quả tìm thấy được ưu tiên; nguồn lỗi và chưa tích hợp được phân nhóm. Cổng SPC hiện chưa thể truy cập từ môi trường kiểm thử, không suy đoán API. Digiworld/Viễn Sơn chưa xác nhận kết quả có bảo hành trên serial thật.

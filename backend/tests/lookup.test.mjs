@@ -30,3 +30,22 @@ test('Lookup endpoint checks consent, payload, origin; calls only supported sour
  assert.equal((await handleWarrantyRequest(req({serial:sn,providers:['lmc'],consent:true},'https://evil.example'),fake)).status,403);
  const r=await handleWarrantyRequest(req({serial:sn,providers:['lmc'],consent:true}),fake);assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),origin);assert.equal((await r.json()).results[0].status,'not_found');assert.equal(calls,1);
 });
+
+test('Digiworld distinguishes definite negative and verified matching table fixture',async()=>{
+ const {parseDgw}=await import('../lib/parsers.mjs');
+ assert.equal(parseDgw('<div class="message">Không tìm thấy sản phẩm</div>',sn).status,'not_found');
+ const html='<table><tr><th>Serial</th><th>Tên sản phẩm</th><th>Ngày hết hạn</th></tr><tr><td>'+sn+'</td><td>TEST GPU</td><td>22/12/2027</td></tr></table>';
+ assert.equal(parseDgw(html,sn,now).product,'TEST GPU');assert.equal(parseDgw(html,sn,now).warrantyStatus,'active');assert.equal(parseDgw(html,'OTHER',now).status,'unverified');
+});
+test('Viễn Sơn: full blank table is no_data, model and warranty are allowed fields',async()=>{
+ const {parseMicrostar}=await import('../lib/parsers.mjs');
+ const html=(name,model,war)=>'<div class="ketqua"></div><table>'+[['Category',''],['Brand',''],['Item Model',model],['Item Name',name],['Warranty',war]].map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>';
+ assert.equal(parseMicrostar(html('','',''),sn,now).status,'no_data');
+ const r=parseMicrostar(html('Test GPU','Test model','22/12/2027'),sn,now);
+ assert.equal(r.warrantyStatus,'active');assert.equal(r.serialFromRequest,true);
+});
+test('Digiworld uses only public read-only lookup POST fields',async()=>{
+ const r=await lookupProvider('dgw',sn,async(url,options)=>{
+  assert.equal(url.hostname,'ict.digiworld.com.vn');assert.equal(options.method,'POST');assert.equal(new URLSearchParams(options.body).get('serial_number'),sn);assert.equal(new URLSearchParams(options.body).get('page'),'0');return new Response('<div class="message">Không tìm thấy sản phẩm</div>');
+ });assert.equal(r.status,'not_found');
+});
