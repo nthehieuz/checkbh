@@ -49,3 +49,37 @@ test('Digiworld uses only public read-only lookup POST fields',async()=>{
   assert.equal(url.hostname,'ict.digiworld.com.vn');assert.equal(options.method,'POST');assert.equal(new URLSearchParams(options.body).get('serial_number'),sn);assert.equal(new URLSearchParams(options.body).get('page'),'0');return new Response('<div class="message">Không tìm thấy sản phẩm</div>');
  });assert.equal(r.status,'not_found');
 });
+test('PKComputer anonymous public lookup, explicit 404 only, normalizes warranty fields',async()=>{
+ const {parsePk}=await import('../lib/parsers.mjs');
+ const record={serialNumber:sn,productName:'Test mainboard',invoiceDate:'2026-12-01',warrantyPeriodMonths:36,warrantyExpiryDate:'2029-12-01',customerName:'Private'};
+ const result=parsePk(record,sn,now);assert.equal(result.status,'found');assert.equal(result.warrantyStatus,'active');assert.equal(result.customerName,undefined);
+ assert.equal(parsePk(record,'OTHER',now).status,'unverified');
+ const r=await lookupProvider('pkcomputer',sn,async(url,opt)=>{assert.equal(url.pathname,'/api/warranties/search/'+sn);assert.equal(opt.method,'GET');return new Response('{"message":"Warranty not found"}',{status:404});});
+ assert.equal(r.status,'not_found');
+ assert.equal((await lookupProvider('pkcomputer',sn,async()=>new Response('{"message":"Other"}',{status:404}))).status,'error');
+});
+test('Song Hùng public read-only form flow uses only fresh anonymous session and token',async()=>{
+ const calls=[];const r=await lookupProvider('songhung',sn,async(url,opt)=>{
+ calls.push(opt.method);assert.equal(url.hostname,'songhung.vn');
+ if(opt.method==='GET')return new Response('<div id="lookup-result"></div><input type="hidden" name="_token" value="MOCKTOKEN123">',{headers:{'Set-Cookie':'session=mock; HttpOnly; Path=/'}});
+ assert.equal(opt.headers.Cookie,'session=mock');assert.equal(opt.body.get('_token'),'MOCKTOKEN123');assert.equal(opt.body.get('serial'),sn);
+ return new Response(JSON.stringify({html:'<p>Không tìm thấy thông tin sản phẩm!</p>'}));
+ });assert.deepEqual(calls,['GET','POST']);assert.equal(r.status,'not_found');
+});
+test('Minh Khang public form flow parses explicit false response, fails closed if nonce absent',async()=>{
+ const r=await lookupProvider('minhkhang',sn,async(url,opt)=>{
+ assert.equal(url.hostname,'minhkhangcomputer.vn');
+ if(opt.method==='GET')return new Response('<form class="form_devvn_baohanh"><input type="hidden" name="devvn_baohanh_nonce" value="MOCKTOKEN456"></form>');
+ const params=new URLSearchParams(opt.body);assert.equal(params.get('action'),'check_guarantee_period');assert.equal(params.get('nonce'),'MOCKTOKEN456');assert.equal(params.get('masp'),sn);
+ return new Response('{"success":false}');
+ });assert.equal(r.status,'not_found');
+ let calls=0;assert.equal((await lookupProvider('minhkhang',sn,async()=>{calls++;return new Response('<form class="form_devvn_baohanh"></form>');})).status,'error');assert.equal(calls,1);
+});
+test('HTML fragments only allow matching product tables, ignore other customer fields',async()=>{
+ const {parseSonghung,parseMinhkhang}=await import('../lib/parsers.mjs');
+ const html='<table><tr><td>Serial</td><td>'+sn+'</td></tr><tr><td>Tên sản phẩm</td><td>Test board</td></tr><tr><td>Ngày hết hạn</td><td>22/12/2027</td></tr><tr><td>Tên khách hàng</td><td>Private</td></tr></table>';
+ assert.equal(parseSonghung({html},sn,now).warrantyStatus,'active');
+ assert.equal(parseMinhkhang({success:true,data:html},'OTHER',now).status,'unverified');
+ assert.equal(parseMinhkhang({success:true,data:html},sn,now).product,'Test board');
+ assert.equal(parseMinhkhang({success:false,data:'Nonce error'},sn,now).status,'unverified');
+});

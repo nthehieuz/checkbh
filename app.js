@@ -14,7 +14,7 @@ const providers=[
 {"id":"songhung","name":"Song Hùng","code":"SH","color":"#236b9a","bg":"#e5f1f9","type":"Tra cứu serial / mã sản phẩm","url":"https://songhung.vn/tra-cuu-bao-hanh","note":"Nhập mã seri hoặc code sản phẩm trên cổng của Song Hùng."},
 {"id":"xtrend","name":"XTREND","code":"XT","color":"#b95720","bg":"#fff0e5","type":"Tra cứu serial","url":"https://xtrend.vn/npp/trung-tam-bao-hanh/","note":"Nhập mã serial tại trang Trung tâm bảo hành của XTREND."},
 {"id":"minhkhang","name":"Minh Khang Computer","code":"MK","color":"#5559a1","bg":"#eeedff","type":"Tra cứu serial","url":"https://minhkhangcomputer.vn/kiem-tra-bao-hanh/","note":"Đường dẫn do chính sách bảo hành chính thức Minh Khang công bố."},
-{"id":"pkcomputer","name":"PKComputer","code":"PK","color":"#197c6b","bg":"#e5f5f0","type":"Cổng bảo hành (chưa kiểm thử form)","url":"https://baohanh.pkcomputer.com.vn/verify","note":"Cổng bảo hành được liên kết từ trang chủ PKComputer; chưa xác minh được trường nhập và kết quả trực tiếp.","group":"retail"},
+{"id":"pkcomputer","name":"PKComputer","code":"PK","color":"#197c6b","bg":"#e5f5f0","type":"Tra cứu serial điện tử","url":"https://baohanh.pkcomputer.com.vn/verify","note":"Tra cứu bảo hành qua cổng xác minh công khai của PKComputer.","group":"retail"},
 {"id":"kccshop","name":"KCCSHOP","code":"KCC","color":"#b42d42","bg":"#fbe9ee","type":"Tra cứu serial","url":"https://kccshop.vn/tra-cuu-bao-hanh","note":"Nhập S/N sản phẩm tại trang tra cứu KCCSHOP.","group":"retail"},
 {"id":"lmc","name":"LMC","code":"LMC","color":"#187c5b","bg":"#e7f5ec","type":"Tra cứu serial điện tử","url":"https://baohanh.maytinhlmc.vn/","note":"Kiểm tra thông tin, hạn bảo hành và tiến trình xử lý tại LMC.","group":"retail"},
 {"id":"sstc","name":"SSTC","code":"SSTC","color":"#2861a2","bg":"#e9f1fc","type":"Tra cứu serial","url":"https://baohanh.sstc.com.vn/index","note":"Cổng công bố kiểm tra thời hạn bảo hành theo số seri. Chưa kiểm thử truy cập thực tế.","group":"brand"},
@@ -22,7 +22,7 @@ const providers=[
 ];
 const $=id=>document.getElementById(id);
 let serial='',selected=[],history=[],saveEnabled=false,toastTimer;
-const automaticIds=new Set(['dgw','microstar','linaco','lmc','kccshop']);
+const automaticIds=new Set(['dgw','microstar','linaco','lmc','kccshop','pkcomputer','songhung','minhkhang']);
 let autoState=null,autoController=null,lookupSeq=0;
 const apiUrl=location.host==='checkbh.piledteal256.chatgpt.site'?'/api/lookup':'https://checkbh.piledteal256.chatgpt.site/api/lookup';
 const key='thtech_warranty_history_v1',setting='thtech_warranty_save_v1';

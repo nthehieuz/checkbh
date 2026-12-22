@@ -91,3 +91,32 @@ export function parseMicrostar(html,serial,now=new Date()){
  const normalized=norm(warranty||'');
  return {status:'found',serial,serialFromRequest:true,product:getField(v,'item name'),productCode:getField(v,'item model'),brand:getField(v,'brand'),warrantyText:warranty,expiry:iso(expiry),remainingDays:days,warrantyStatus:normalized==='het bao hanh'?'expired':normalized==='con bao hanh'?'active':statusDays(days)};
 }
+
+export function parsePk(data,serial,now=new Date()){
+ if(data?.message==='Warranty not found')return notFound();
+ if(!data||canon(data.serialNumber)!==canon(serial))return invalid();
+ const expiry=parseDate(data.warrantyExpiryDate),days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ return {status:'found',serial:clean(data.serialNumber),product:clean(data.productName),purchaseDate:iso(parseDate(data.invoiceDate)),months:integer(data.warrantyPeriodMonths,0,240),expiry:iso(expiry),remainingDays:days,warrantyStatus:statusDays(days)};
+}
+
+// These portals return HTML fragments. Accept only exact matching serial records
+// with recognized product/warranty labels; never render their HTML or customer records.
+function parseVietnameseTable(html,serial,now){
+ const candidates=tableRecords(html).filter(r=>canon(getField(r,'serial','so serial','so seri','serial number','s/n','ma serial','ma seri','ma bao hanh'))===canon(serial));
+ if(candidates.length!==1)return invalid();
+ const v=candidates[0],expiry=parseDate(getField(v,'ngay het han','het han bao hanh','ngay het han bao hanh','bao hanh den','han bao hanh','bao hanh toi','ngay ket thuc'));
+ const days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ const warrantyText=getField(v,'tinh trang bao hanh','trang thai bao hanh','thong tin bao hanh','trang thai');
+ const state=norm(warrantyText||'');
+ return {status:'found',serial,product:getField(v,'san pham','ten san pham','ten hang','ten hang hoa','ten thiet bi'),productCode:getField(v,'ma hang','model','ma model'),purchaseDate:iso(parseDate(getField(v,'ngay mua','ngay mua hang','ngay ban','ngay xuat','ngay bat dau'))),expiry:iso(expiry),remainingDays:days,warrantyStatus:state==='het bao hanh'?'expired':state==='con bao hanh'?'active':statusDays(days)};
+}
+export function parseSonghung(data,serial,now=new Date()){
+ if(typeof data?.html!=='string')return invalid();
+ if(norm(strip(data.html)).replace(/!$/,'')==='khong tim thay thong tin san pham')return notFound();
+ return parseVietnameseTable(data.html,serial,now);
+}
+export function parseMinhkhang(data,serial,now=new Date()){
+ if(data?.success===false&&(data.data===undefined||data.data===null))return notFound();
+ if(data?.success!==true||typeof data.data!=='string')return invalid();
+ return parseVietnameseTable(data.data,serial,now);
+}
