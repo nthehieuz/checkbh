@@ -1,6 +1,6 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Chưa có tích hợp API tự động; không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu tự động thử nghiệm Linaco, LMC và KCCSHOP qua backend; 16 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
@@ -22,3 +22,11 @@ Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật t
 - LMC: https://baohanh.maytinhlmc.vn/ — Kiểm tra thông tin, hạn bảo hành và tiến trình xử lý tại LMC.
 - SSTC: https://baohanh.sstc.com.vn/index — Cổng công bố kiểm tra thời hạn bảo hành theo số seri. Chưa kiểm thử truy cập thực tế.
 - ASRock (chính hãng): https://www.asrock.com/support/index.asp?cat=RMA — Trang hỗ trợ chính hãng ASRock; chưa xác minh được cổng trả hạn bảo hành theo S/N trực tiếp. Liên hệ đại lý hoặc gửi yêu cầu hỗ trợ.
+
+
+## Backend tra cứu tự động (thử nghiệm)
+- Hosting hiện tại: `https://checkbh.piledteal256.chatgpt.site/api/lookup`. Frontend GitHub Pages vẫn hoạt động tại địa chỉ cũ.
+- Backend chỉ nhận POST JSON chứa `serial`, `providers` (tối đa ba ID được phép), `consent: true`; không có kho lưu S/N hoặc thông tin khách hàng. Giới hạn truy vấn theo từng instance, không thay thế rate limit cấp hạ tầng nếu lưu lượng tăng.
+- Linaco, LMC, KCCSHOP dùng luồng tra cứu công khai của cổng nguồn. Kiểm thử thực tế bằng serial giả chỉ xác nhận phản hồi không tìm thấy; kết quả có sản phẩm được kiểm thử bằng fixture, chưa xác thực bằng serial thật. Nếu thay đổi cấu trúc dữ liệu, trả trạng thái chưa xác minh/lỗi thay vì đoán hạn bảo hành.
+- LMC tính hạn từ ngày bán và số tháng theo cách hiển thị tại cổng gốc; kết quả ghi rõ ngày hết hạn được tính. Các nguồn thiếu trường trả trạng thái chưa xác minh; đối chiếu cổng chính thức khi cần.
+- Mở terminal: `cd backend && npm test`. Có thể đưa backend lên Vercel ở bước tiếp theo (Root Directory: backend); cập nhật `apiUrl` ở app.js sau khi kiểm chứng hosting mới. Không cần đưa API key hay token lên GitHub.
