@@ -1,4 +1,4 @@
-import {parseLinaco,parseLmc,parseKcc,parseDgw,parseMicrostar,parsePk,parseSonghung,parseMinhkhang} from './parsers.mjs';
+import {parseLinaco,parseLmc,parseKcc,parseDgw,parseMicrostar,parsePk,parseSonghung,parseMinhkhang,parseSpc} from './parsers.mjs';
 
 export const SOURCES={
  linaco:{url:'https://sever.linaco.vn/api/Api.svc/web/TraCuuBaoHanhTheoSeria',param:'seria',kind:'json',parse:parseLinaco},
@@ -8,7 +8,8 @@ export const SOURCES={
  microstar:{url:'https://service.microstar.vn/tracuubaohanh.php',param:'search_term',params:{form_submitted:'1'},kind:'html',parse:parseMicrostar},
  pkcomputer:{url:'https://baohanh.pkcomputer.com.vn/api/warranties/search/',pathSerial:true,notFound404:true,kind:'json',parse:parsePk},
  songhung:{url:'https://songhung.vn/tra-cuu-bao-hanh',formPage:'https://songhung.vn/tra-cuu-bao-hanh',formToken:'_token',formMarker:'lookup-result',formTokenParam:'_token',formMultipart:true,param:'serial',kind:'json',parse:parseSonghung},
- minhkhang:{url:'https://minhkhangcomputer.vn/wp-admin/admin-ajax.php',formPage:'https://minhkhangcomputer.vn/kiem-tra-bao-hanh/',formToken:'devvn_baohanh_nonce',formMarker:'form_devvn_baohanh',formTokenParam:'nonce',params:{action:'check_guarantee_period'},param:'masp',kind:'json',parse:parseMinhkhang}
+ minhkhang:{url:'https://minhkhangcomputer.vn/wp-admin/admin-ajax.php',formPage:'https://minhkhangcomputer.vn/kiem-tra-bao-hanh/',formToken:'devvn_baohanh_nonce',formMarker:'form_devvn_baohanh',formTokenParam:'nonce',params:{action:'check_guarantee_period'},param:'masp',kind:'json',parse:parseMinhkhang},
+ spc:{url:'https://spc.com.vn/checkserial',formPage:'https://spc.com.vn/checkserial',formToken:'authenticity_token',formMarker:'checkserial_page',formTokenParam:'authenticity_token',formInputMarker:'serialcode',formTokenBase64:true,formNeedsCookie:true,formNavigate:true,param:'serialcode',kind:'html',parse:parseSpc}
 };
 const ALLOWED='https://nthehieuz.github.io';
 const ipRates=new Map();let inflight=0;
@@ -22,10 +23,27 @@ async function readBounded(response,max){
 }
 // Fetch the anonymous public form, submit only its read-only warranty lookup action,
 // and discard its fresh anti-CSRF token and session cookies after the request.
-function publicFormToken(html,name){
- for(const m of html.matchAll(/<input\b[^>]*>/gi)){
-  const attrs=Object.fromEntries(Array.from(m[0].matchAll(/([a-zA-Z_][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g),a=>[a[1].toLowerCase(),a[2]??a[3]]));
-  if(attrs.name===name&&attrs.type?.toLowerCase()==='hidden'&&/^[A-Za-z0-9_-]{6,256}$/.test(attrs.value||''))return attrs.value;
+function formAttrs(tag){
+ return Object.fromEntries(Array.from(tag.matchAll(/([a-zA-Z_][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g),a=>[a[1].toLowerCase(),a[2]??a[3]]));
+}
+function publicFormToken(html,provider){
+ let scope=html;
+ if(provider.formInputMarker){
+  // SPC has separate product and repair-status forms at the same action.
+  // Choose exactly the product warranty form; never send the repair lookup field.
+  const forms=Array.from(html.matchAll(/(<form\b[^>]*>)([\s\S]*?)<\/form>/gi)).filter(m=>{
+   const a=formAttrs(m[1]);
+   try{
+    const dest=new URL(a.action,provider.formPage);
+    return a.method?.toLowerCase()==='post'&&dest.href===new URL(provider.url).href&&Array.from(m[2].matchAll(/<input\b[^>]*>/gi)).some(i=>formAttrs(i[0]).name===provider.formInputMarker);
+   }catch{return false;}
+  });
+  if(forms.length!==1)return null;scope=forms[0][2];
+ }
+ const allowed=provider.formTokenBase64?/^[A-Za-z0-9_+\/=-]{6,256}$/:/^[A-Za-z0-9_-]{6,256}$/;
+ for(const m of scope.matchAll(/<input\b[^>]*>/gi)){
+  const attrs=formAttrs(m[0]);
+  if(attrs.name===provider.formToken&&attrs.type?.toLowerCase()==='hidden'&&allowed.test(attrs.value||''))return attrs.value;
  }return null;
 }
 function publicCookies(headers){
@@ -39,12 +57,14 @@ async function lookupPublicForm(provider,serial,fetchImpl,signal){
  const page=new URL(provider.formPage),dest=new URL(provider.url);
  if(page.origin!==dest.origin)throw new Error('form origin');
  const landing=await fetchImpl(page,{method:'GET',redirect:'error',signal,headers:{Accept:'text/html','Cache-Control':'no-cache'}});
- if(!landing.ok)throw new Error('form unavailable');
+ if(!landing.ok)throw new Error('form_http_'+landing.status);
  const cookies=publicCookies(landing.headers),html=await readBounded(landing,262144);
  if(!html.includes(provider.formMarker))throw new Error('form changed');
- const token=publicFormToken(html,provider.formToken);if(!token)throw new Error('form token absent');
+ const token=publicFormToken(html,provider);if(!token)throw new Error('form token absent');
+ if(provider.formNeedsCookie&&!cookies)throw new Error('form session absent');
  const params={...provider.params,[provider.param]:serial,[provider.formTokenParam]:token};
- const headers={Accept:'application/json','X-Requested-With':'XMLHttpRequest',Referer:page.href,'Cache-Control':'no-cache'};
+ const headers={Accept:provider.kind==='json'?'application/json':'text/html',Referer:page.href,'Cache-Control':'no-cache'};
+ if(provider.formNavigate)headers.Origin=page.origin;else headers['X-Requested-With']='XMLHttpRequest';
  if(cookies)headers.Cookie=cookies;
  let body;
  if(provider.formMultipart){body=new FormData();for(const [k,v] of Object.entries(params))body.append(k,v);}
@@ -62,13 +82,17 @@ export async function lookupProvider(id,serial,fetchImpl=fetch){
  const headers={Accept:provider.kind==='json'?'application/json':'text/html','Cache-Control':'no-cache'};
  if(method==='POST')headers['Content-Type']='application/x-www-form-urlencoded';
  const res=provider.formPage?await lookupPublicForm(provider,serial,fetchImpl,signal):await fetchImpl(url,{method,redirect:'error',signal,headers,...(method==='POST'?{body:params.toString()}:{} )});
- if(!res.ok&&!(provider.notFound404&&res.status===404))return {provider:id,status:'error'};
- const body=await readBounded(res,65536);
+ if(!res.ok&&!(provider.notFound404&&res.status===404))return {provider:id,status:'error',...(id==='spc'?{reason:'lookup_http_'+res.status}:{})};
+ const body=await readBounded(res,provider.formNavigate?262144:65536);
  const data=provider.kind==='json'?JSON.parse(body):body;
  const parsed=provider.parse(data,serial);
  if(!res.ok&&parsed.status!=='not_found')return {provider:id,status:'error'};
  return {provider:id,...parsed};
- }catch{return {provider:id,status:'error'};}
+ }catch(error){
+ const diagnostic=String(error?.message||'');
+ const safeReason=/^form_http_\d{3}$/.test(diagnostic)?diagnostic:['form changed','form token absent','form session absent'].includes(diagnostic)?diagnostic.replaceAll(' ','_'):'source_connection_or_format';
+ return {provider:id,status:'error',...(id==='spc'?{reason:safeReason}:{})};
+}
 }
 export async function handleWarrantyRequest(request,fetchImpl=fetch){
  const origin=request.headers.get('origin'),own=new URL(request.url).origin;
@@ -78,7 +102,7 @@ export async function handleWarrantyRequest(request,fetchImpl=fetch){
  const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
  if(origin&&!allowed)return json({error:'origin_not_allowed'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:allowed?204:403,headers});
- if(request.method==='GET')return json({status:'ok',version:3,providers:Object.keys(SOURCES)});
+ if(request.method==='GET')return json({status:'ok',version:4,providers:Object.keys(SOURCES)});
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json({error:'invalid_content_type'},415);
  let data;try{data=JSON.parse(await readBounded(request,2048));}catch{return json({error:'invalid_body'},400);}

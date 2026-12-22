@@ -7,7 +7,7 @@ const notFound=()=>({status:'not_found'});
 function parseDate(value){
  if(typeof value!=='string')return null;
  const s=value.trim();let y,m,d;let a=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(s);
- if(a){[,y,m,d]=a;}else{a=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);if(!a)return null;[,d,m,y]=a;}
+ if(a){[,y,m,d]=a;}else{a=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s);if(!a)return null;[,d,m,y]=a;}
  const dt=new Date(Date.UTC(+y,+m-1,+d));return dt.getUTCFullYear()===+y&&dt.getUTCMonth()===+m-1&&dt.getUTCDate()===+d?dt:null;
 }
 const iso=d=>d?d.toISOString().slice(0,10):null;
@@ -119,4 +119,20 @@ export function parseMinhkhang(data,serial,now=new Date()){
  if(data?.success===false&&(data.data===undefined||data.data===null))return notFound();
  if(data?.success!==true||typeof data.data!=='string')return invalid();
  return parseVietnameseTable(data.data,serial,now);
+}
+
+// SPC product warranty result: exact serial and whitelisted fields only.
+export function parseSpc(html,serial,now=new Date()){
+ if(typeof html!=='string')return invalid();
+ const matches=tableRecords(html).filter(r=>canon(getField(r,'serial','so serial'))===canon(serial));
+ if(matches.length!==1)return invalid();
+ const v=matches[0];
+ const rawStatus=getField(v,'thong tin bao hanh'),status=norm(rawStatus||'');
+ const purchaseDate=parseDate(getField(v,'ngay mua')),expiry=parseDate(getField(v,'bao hanh den'));
+ const term=getField(v,'thoi han bao hanh'),monthsMatch=term? /^(\d{1,3})\s*th[aá]ng$/i.exec(term):null;
+ const months=monthsMatch?integer(monthsMatch[1],0,240):null;
+ const days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ const productCode=getField(v,'ma san pham');
+ if(!productCode&&!expiry&&!rawStatus)return invalid();
+ return {status:'found',serial:clean(getField(v,'serial','so serial')),productCode,purchaseDate:iso(purchaseDate),expiry:iso(expiry),months,remainingDays:days,warrantyStatus:status==='het bao hanh'?'expired':status==='con bao hanh'?'active':statusDays(days)};
 }

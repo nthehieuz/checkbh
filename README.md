@@ -38,3 +38,7 @@ Chọn Tất cả nguồn tự động rồi bấm Tra tất cả. Thông báo t
 Thêm PKComputer (API tìm số serial công khai), Song Hùng và Minh Khang (biểu mẫu tra cứu công khai, lấy mã xác thực phiên mới tại cổng gốc trước mỗi yêu cầu). Không lưu cookie hoặc mã xác thực phiên vào mã nguồn; không dùng API riêng của dịch vụ tổng hợp khác. Kiểm tra kết quả có dữ liệu bằng fixture; cần serial hợp lệ để kiểm chứng phản hồi thực tế dương tính.
 
 - Kiểm thử backend triển khai ngày 22/12/2026: tám nguồn phản hồi HTTP thành công khi tra serial giả; bảy nguồn báo không tìm thấy và Viễn Sơn trả bảng không có dữ liệu. Không thay thế kiểm thử serial hợp lệ.
+
+## Vĩnh Xuân (SPC) — backend thử nghiệm
+Đã xác định luồng công khai: GET biểu mẫu /checkserial để lấy phiên khách ẩn danh và mã xác thực động của biểu mẫu sản phẩm, sau đó POST serialcode và mã xác thực về cùng đường dẫn. Không dùng biểu mẫu theo dõi gửi bảo hành; không sao chép mã xác thực hoặc cookie của người dùng vào mã nguồn.
+Bộ kiểm thử fixture kiểm tra đúng bảng sáu trường, serial khớp, ngày kiểu dd-MM-yyyy, và dùng đúng token phiên của form sản phẩm. Backend đã triển khai thử nhưng GET cổng SPC trả HTTP 500 từ hosting hiện tại; chưa gửi serial thật, chưa xác minh phản hồi dương tính và chưa bật SPC trong giao diện Tra tất cả. Giữ tám nguồn cũ. Không có dữ liệu bảo hành thật hardcode trong repository.

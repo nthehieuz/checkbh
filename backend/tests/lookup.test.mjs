@@ -83,3 +83,24 @@ test('HTML fragments only allow matching product tables, ignore other customer f
  assert.equal(parseMinhkhang({success:true,data:html},sn,now).product,'Test board');
  assert.equal(parseMinhkhang({success:false,data:'Nonce error'},sn,now).status,'unverified');
 });
+
+test('SPC result shape from official screenshot, with synthetic serial and product code',async()=>{
+ const {parseSpc}=await import('../lib/parsers.mjs');
+ const html='<table><tr><td>Ngày mua</td><td>30-09-2023</td></tr><tr><td>Mã sản phẩm</td><td>TEST-BOARD</td></tr><tr><td>Serial</td><td>'+sn+'</td></tr><tr><td>Thông tin bảo hành</td><td>Hết bảo hành</td></tr><tr><td>Bảo hành đến</td><td>30-09-2026</td></tr><tr><td>Thời hạn bảo hành</td><td>36 Tháng</td></tr></table>';
+ const r=parseSpc(html,sn,now);assert.equal(r.status,'found');assert.equal(r.warrantyStatus,'expired');assert.equal(r.productCode,'TEST-BOARD');assert.equal(r.purchaseDate,'2023-09-30');assert.equal(r.expiry,'2026-09-30');assert.equal(r.months,36);
+ assert.equal(parseSpc(html,'OTHER',now).status,'unverified');assert.equal(parseSpc('<p>Form</p>',sn,now).status,'unverified');
+});
+test('SPC product warranty form selects correct fresh Rails token (not the repair form)',async()=>{
+ const calls=[];const r=await lookupProvider('spc',sn,async(url,opt)=>{
+ assert.equal(url.origin,'https://spc.com.vn');assert.equal(url.pathname,'/checkserial');calls.push(opt.method);
+ if(opt.method==='GET')return new Response('<div class="checkserial_page"><form action="/checkserial" method="post"><input type="hidden" name="authenticity_token" value="MOCKREPAIR123"><input name="warranty_code"></form><form action="/checkserial" method="post"><input type="hidden" name="authenticity_token" value="MOCK+TOKEN/ABC=="><input type="text" name="serialcode"></form></div>',{headers:{'Set-Cookie':'spc_session=mock; HttpOnly; Path=/'}});
+ assert.equal(opt.headers.Cookie,'spc_session=mock');assert.equal(opt.headers.Origin,'https://spc.com.vn');
+ const params=new URLSearchParams(opt.body);assert.equal(params.get('authenticity_token'),'MOCK+TOKEN/ABC==');assert.equal(params.get('serialcode'),sn);assert.equal(params.has('warranty_code'),false);
+ return new Response('<table><tr><td>Serial</td><td>'+sn+'</td></tr><tr><td>Mã sản phẩm</td><td>TEST-BOARD</td></tr><tr><td>Thông tin bảo hành</td><td>Hết bảo hành</td></tr><tr><td>Bảo hành đến</td><td>30-09-2026</td></tr></table>');
+ });assert.deepEqual(calls,['GET','POST']);assert.equal(r.status,'found');assert.equal(r.warrantyStatus,'expired');
+});
+test('SPC rejects a missing fresh session and avoids second form',async()=>{
+ let calls=0;
+ const r=await lookupProvider('spc',sn,async()=>{calls++;return new Response('<div class="checkserial_page"><form action="/checkserial" method="post"><input type="hidden" name="authenticity_token" value="MOCKTOKEN123"><input name="serialcode"></form></div>');});
+ assert.equal(r.status,'error');assert.equal(calls,1);
+});
