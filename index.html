@@ -12,7 +12,7 @@
  <div class="nav-heading">CÔNG CỤ</div>
  <nav aria-label="Menu chính">
  <button class="nav active" data-view="lookup"><span class="nav-icon icon-search"></span>Tra cứu bảo hành</button>
- <button class="nav" data-view="directory"><span class="nav-icon icon-grid"></span>Nhà phân phối</button>
+ <button class="nav" data-view="directory"><span class="nav-icon icon-grid"></span>Đơn vị bảo hành</button>
  <button class="nav" data-view="history"><span class="nav-icon icon-clock"></span>Lịch sử tra cứu <span id="navCount" class="counter">0</span></button>
  </nav>
  <div class="side-bottom"><div class="side-help"><span class="help-symbol">?</span><div><b>Cần tìm serial?</b><p>Kiểm tra tem S/N trên vỏ hoặc thiết bị.</p><button class="text-btn" id="helpBtn">Xem hướng dẫn</button></div></div><div class="side-footer">© Thế Hiếu Tech</div></div>
@@ -21,21 +21,21 @@
  <header class="topbar"><div class="crumb">Công cụ <span>/</span> <b id="crumb">Tra cứu bảo hành</b></div><button class="privacy" id="privacyBtn"><span class="shield">✓</span> Dữ liệu trên thiết bị</button></header>
  <div class="content">
  <section id="lookup" class="view">
-   <div class="page-heading"><div><div class="eyebrow"><span class="pulse"></span> TRUNG TÂM TRA CỨU</div><h1>Kiểm tra bảo hành</h1><p>Tra cứu linh kiện máy tính theo số serial từ các nhà phân phối Việt Nam.</p></div><span class="mode-pill">Tra cứu hỗ trợ</span></div>
+   <div class="page-heading"><div><div class="eyebrow"><span class="pulse"></span> TRUNG TÂM TRA CỨU</div><h1>Kiểm tra bảo hành</h1><p>Tra cứu linh kiện máy tính theo serial từ hãng sản xuất, nhà phân phối và cửa hàng.</p></div><span class="mode-pill">Tra cứu hỗ trợ</span></div>
    <div class="lookup-card">
      <div class="lookup-main"><label for="serial">Số serial sản phẩm (S/N)</label><form id="lookupForm"><div class="input-wrap"><span class="barcode" aria-hidden="true"></span><input id="serial" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Nhập số serial trên tem sản phẩm" maxlength="100" required><button type="button" class="clear" id="clearSerial" aria-label="Xóa serial">×</button></div>
-       <label for="provider">Nhà phân phối</label><div class="form-row"><select id="provider"><option value="all">Tất cả nhà phân phối</option></select><button class="primary" type="submit"><span class="icon-search small"></span> Tra cứu</button></div><p class="form-error" id="inputError" role="alert"></p>
-     </form><p class="hint">Không biết nhà phân phối? Chọn tất cả và mở từng cổng tra cứu.</p></div>
+       <label for="provider">Đơn vị bảo hành</label><div class="form-row"><select id="provider"><option value="all">Tất cả đơn vị</option></select><button class="primary" type="submit"><span class="icon-search small"></span> Tra cứu</button></div><p class="form-error" id="inputError" role="alert"></p>
+     </form><p class="hint">Không biết đơn vị bảo hành? Chọn tất cả và mở từng cổng tra cứu.</p></div>
      <div class="lookup-aside"><div class="serial-demo"><div class="demo-top">PRODUCT LABEL <span>S/N</span></div><div class="demo-barcode"></div><div class="demo-number">SN •••• •••• ••••</div></div><h3>Tìm số serial ở đâu?</h3><p>Trên tem dán ở mặt dưới laptop, mặt sau GPU, mainboard, ổ cứng hoặc hộp sản phẩm.</p><button class="text-btn" id="helpBtn2">Hướng dẫn tìm serial</button></div>
    </div>
-   <div class="notice"><span class="notice-icon">i</span><div><b>Tra cứu qua cổng chính thức</b><p>Chưa kết nối API trực tiếp. Website hỗ trợ sao chép S/N và mở cổng của nhà phân phối; kết quả bảo hành chỉ có giá trị khi được xác nhận tại cổng gốc.</p></div></div>
+   <div class="notice"><span class="notice-icon">i</span><div><b>Tra cứu qua cổng chính thức</b><p>Chưa kết nối API trực tiếp. Website hỗ trợ sao chép S/N và mở cổng của hãng hoặc đơn vị bán hàng; kết quả bảo hành chỉ có giá trị khi được xác nhận tại cổng gốc.</p></div></div>
    <section id="results" class="results" hidden aria-live="polite"></section>
-   <div class="section-head"><div><h2>Nhà phân phối</h2><p>Chọn cổng phù hợp với tem bảo hành trên sản phẩm.</p></div><button class="text-btn" data-nav="directory">Xem danh sách đầy đủ</button></div>
+   <div class="section-head"><div><h2>Đơn vị bảo hành</h2><p>Chọn cổng phù hợp với tem bảo hành trên sản phẩm.</p></div><button class="text-btn" data-nav="directory">Xem danh sách đầy đủ</button></div>
    <div class="provider-grid" id="providerGrid"></div>
  </section>
  <section id="directory" class="view" hidden>
-   <div class="page-heading"><div><h1>Nhà phân phối</h1><p>Danh sách cổng tra cứu bảo hành và sản phẩm chính hãng.</p></div></div>
-   <div class="directory-tools"><div class="input-wrap"><span class="icon-search"></span><input id="filter" placeholder="Tìm tên nhà phân phối..." autocomplete="off"></div><span id="matchCount" class="muted"></span></div>
+   <div class="page-heading"><div><h1>Đơn vị bảo hành</h1><p>Danh sách cổng tra cứu bảo hành và sản phẩm chính hãng.</p></div></div>
+   <div class="directory-tools"><div class="input-wrap"><span class="icon-search"></span><input id="filter" placeholder="Tìm tên hãng hoặc đơn vị..." autocomplete="off"></div><span id="matchCount" class="muted"></span></div>
    <div id="directoryGrid" class="provider-grid"></div>
  </section>
  <section id="history" class="view" hidden>
@@ -43,9 +43,9 @@
    <div class="history-privacy"><label class="switch"><input type="checkbox" id="saveHistory"><span></span> Lưu lịch sử trên thiết bị</label><p class="muted">Tắt mặc định. Khi bật, các ghi chú kết quả do bạn lưu sẽ được giữ sau khi tải lại.</p></div>
    <div id="historyList"></div>
  </section>
- <footer><span>THẾ HIẾU TECH <b>·</b> Warranty Center</span><span>Không liên kết hay đại diện cho nhà phân phối.</span></footer>
+ <footer><span>THẾ HIẾU TECH <b>·</b> Warranty Center</span><span>Không liên kết hay đại diện cho hãng hoặc đơn vị bảo hành.</span></footer>
  </div>
 </main>
 <dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="closeModal" class="clear" aria-label="Đóng">×</button></div><div id="modalBody"></div></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js" defer></script></body></html>
+<script src="app.js?v=2" defer></script></body></html>

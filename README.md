@@ -1,11 +1,24 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 8 nhà phân phối: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Chưa có tích hợp API tự động; không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Chưa có tích hợp API tự động; không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
 
 ## Sử dụng và cập nhật
-Mở index.html hoặc chạy `python3 -m http.server 8000`. Sửa danh sách các nhà phân phối ở đầu app.js. Chỉ bổ sung cổng chính thức và adapter khi có API hợp lệ. Không lưu token, mật khẩu, hoặc dữ liệu khách hàng vào repository công khai.
+Mở index.html hoặc chạy `python3 -m http.server 8000`. Sửa danh sách đơn vị bảo hành ở đầu app.js. Chỉ bổ sung cổng chính thức và adapter khi có API hợp lệ. Không lưu token, mật khẩu, hoặc dữ liệu khách hàng vào repository công khai.
 
 Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật tùy chọn. Vĩnh Xuân chưa kiểm thử truy cập trực tiếp; Synnex FPT là cổng xác thực hàng chính hãng, chưa xác nhận thời hạn bảo hành.
+
+## Nguồn bổ sung
+- ASUS (chính hãng): https://www.asus.com/vn/support/warranty-status-inquiry/8/ — Nhập S/N và đồng ý chính sách bảo mật trên trang ASUS. Kết quả theo quy định hãng.
+- Linaco: https://www.linaco.vn/pages/bao-hanh-moi — Tra cứu thông tin sản phẩm và số ngày bảo hành còn lại.
+- Vinago: https://baohanh.vinagoco.vn/ — Kiểm tra thời hạn bảo hành và xác thực sản phẩm. Không cần kích hoạt để tra cứu.
+- Song Hùng: https://songhung.vn/tra-cuu-bao-hanh — Nhập mã seri hoặc code sản phẩm trên cổng của Song Hùng.
+- XTREND: https://xtrend.vn/npp/trung-tam-bao-hanh/ — Nhập mã serial tại trang Trung tâm bảo hành của XTREND.
+- Minh Khang Computer: https://minhkhangcomputer.vn/kiem-tra-bao-hanh/ — Đường dẫn do chính sách bảo hành chính thức Minh Khang công bố.
+- PKComputer: https://baohanh.pkcomputer.com.vn/verify — Cổng bảo hành được liên kết từ trang chủ PKComputer; chưa xác minh được trường nhập và kết quả trực tiếp.
+- KCCSHOP: https://kccshop.vn/tra-cuu-bao-hanh — Nhập S/N sản phẩm tại trang tra cứu KCCSHOP.
+- LMC: https://baohanh.maytinhlmc.vn/ — Kiểm tra thông tin, hạn bảo hành và tiến trình xử lý tại LMC.
+- SSTC: https://baohanh.sstc.com.vn/index — Cổng công bố kiểm tra thời hạn bảo hành theo số seri. Chưa kiểm thử truy cập thực tế.
+- ASRock (chính hãng): https://www.asrock.com/support/index.asp?cat=RMA — Trang hỗ trợ chính hãng ASRock; chưa xác minh được cổng trả hạn bảo hành theo S/N trực tiếp. Liên hệ đại lý hoặc gửi yêu cầu hỗ trợ.
