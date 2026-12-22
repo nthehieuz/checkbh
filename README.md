@@ -42,3 +42,6 @@ Thêm PKComputer (API tìm số serial công khai), Song Hùng và Minh Khang (b
 ## Vĩnh Xuân (SPC) — backend thử nghiệm
 Đã xác định luồng công khai: GET biểu mẫu /checkserial để lấy phiên khách ẩn danh và mã xác thực động của biểu mẫu sản phẩm, sau đó POST serialcode và mã xác thực về cùng đường dẫn. Không dùng biểu mẫu theo dõi gửi bảo hành; không sao chép mã xác thực hoặc cookie của người dùng vào mã nguồn.
 Bộ kiểm thử fixture kiểm tra đúng bảng sáu trường, serial khớp, ngày kiểu dd-MM-yyyy, và dùng đúng token phiên của form sản phẩm. Backend đã triển khai thử nhưng GET cổng SPC trả HTTP 500 từ hosting hiện tại; chưa gửi serial thật, chưa xác minh phản hồi dương tính và chưa bật SPC trong giao diện Tra tất cả. Giữ tám nguồn cũ. Không có dữ liệu bảo hành thật hardcode trong repository.
+
+## Vercel thử nghiệm
+Backend Node.js thử nghiệm tại https://checkbh-api.vercel.app/api/lookup, vùng Singapore. Đã xác minh GET trạng thái và tám nguồn phản hồi khi tra serial giả. SPC vẫn gặp lỗi nguồn khi kiểm thử. Giữ frontend và backend hiện tại cho tới khi kiểm thử kết quả thật thành công. Không bật SPC tự động chỉ dựa trên fixture.

@@ -56,9 +56,12 @@ function publicCookies(headers){
 async function lookupPublicForm(provider,serial,fetchImpl,signal){
  const page=new URL(provider.formPage),dest=new URL(provider.url);
  if(page.origin!==dest.origin)throw new Error('form origin');
- const landing=await fetchImpl(page,{method:'GET',redirect:'error',signal,headers:{Accept:'text/html','Cache-Control':'no-cache'}});
+ let landing;
+ try{landing=await fetchImpl(page,{method:'GET',redirect:'manual',signal,headers:{Accept:'text/html','Cache-Control':'no-cache'}});}catch{throw new Error('form_connection_failed');}
+ if(landing.status>=300&&landing.status<400)throw new Error('form_redirect_'+landing.status);
  if(!landing.ok)throw new Error('form_http_'+landing.status);
- const cookies=publicCookies(landing.headers),html=await readBounded(landing,262144);
+ const cookies=publicCookies(landing.headers);let html;
+ try{html=await readBounded(landing,262144);}catch{throw new Error('form_body_failed');}
  if(!html.includes(provider.formMarker))throw new Error('form changed');
  const token=publicFormToken(html,provider);if(!token)throw new Error('form token absent');
  if(provider.formNeedsCookie&&!cookies)throw new Error('form session absent');
@@ -69,7 +72,7 @@ async function lookupPublicForm(provider,serial,fetchImpl,signal){
  let body;
  if(provider.formMultipart){body=new FormData();for(const [k,v] of Object.entries(params))body.append(k,v);}
  else{headers['Content-Type']='application/x-www-form-urlencoded';body=new URLSearchParams(params).toString();}
- return await fetchImpl(dest,{method:'POST',redirect:'error',signal,headers,body});
+ try{return await fetchImpl(dest,{method:'POST',redirect:'error',signal,headers,body});}catch{throw new Error('lookup_connection_failed');}
 }
 export async function lookupProvider(id,serial,fetchImpl=fetch){
  const provider=SOURCES[id];if(!provider||!validSerial(serial))return {provider:id,status:'unverified'};
@@ -90,7 +93,7 @@ export async function lookupProvider(id,serial,fetchImpl=fetch){
  return {provider:id,...parsed};
  }catch(error){
  const diagnostic=String(error?.message||'');
- const safeReason=/^form_http_\d{3}$/.test(diagnostic)?diagnostic:['form changed','form token absent','form session absent'].includes(diagnostic)?diagnostic.replaceAll(' ','_'):'source_connection_or_format';
+ const safeReason=/^form_(?:http|redirect)_\d{3}$/.test(diagnostic)?diagnostic:['form_connection_failed','form_body_failed','lookup_connection_failed','form changed','form token absent','form session absent'].includes(diagnostic)?diagnostic.replaceAll(' ','_'):'source_connection_or_format';
  return {provider:id,status:'error',...(id==='spc'?{reason:safeReason}:{})};
 }
 }

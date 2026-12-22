@@ -104,3 +104,10 @@ test('SPC rejects a missing fresh session and avoids second form',async()=>{
  const r=await lookupProvider('spc',sn,async()=>{calls++;return new Response('<div class="checkserial_page"><form action="/checkserial" method="post"><input type="hidden" name="authenticity_token" value="MOCKTOKEN123"><input name="serialcode"></form></div>');});
  assert.equal(r.status,'error');assert.equal(calls,1);
 });
+
+test('SPC differentiates safe landing request diagnostics without logging data',async()=>{
+ const failure=await lookupProvider('spc',sn,async()=>{throw new Error('private source error');});
+ assert.equal(failure.reason,'form_connection_failed');
+ const redirect=await lookupProvider('spc',sn,async()=>new Response(null,{status:302,headers:{Location:'https://example.com/'}}));
+ assert.equal(redirect.reason,'form_redirect_302');
+});
