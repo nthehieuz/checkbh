@@ -1,6 +1,6 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 18 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend; 9 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 18 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend; 2 nguồn thử riêng và 7 nguồn qua cổng chính thức. Không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
@@ -25,7 +25,7 @@ Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật t
 
 ## Backend Vercel
 
-Dự án checkbh-api chạy tại Singapore, thư mục gốc backend. GitHub Pages gọi https://checkbh-api.vercel.app/api/lookup. GET trả danh sách nguồn. POST nhận JSON gồm serial, providers (1–9 ID khác nhau) và consent bằng true. Chỉ gửi serial cho nguồn được chọn sau khi người dùng bấm tra cứu. Không lưu serial trong mã nguồn hoặc nhật ký ứng dụng.
+Dự án checkbh-api chạy tại Singapore, thư mục gốc backend. GitHub Pages gọi https://checkbh-api.vercel.app/api/lookup. GET trả danh sách nguồn. POST nhận JSON gồm serial, providers (1–11 ID khác nhau) và consent bằng true. Chỉ gửi serial cho nguồn được chọn sau khi người dùng bấm tra cứu. Không lưu serial trong mã nguồn hoặc nhật ký ứng dụng.
 
 ## Vĩnh Xuân
 
@@ -36,3 +36,8 @@ SPC thiếu chứng chỉ trung gian Sectigo Public Server Authentication CA DV 
 ## Kiểm thử
 
 Chạy `cd backend && npm test`. Các mẫu kiểm thử cục bộ không được dùng làm kết quả tra cứu. Đã đối chiếu một serial thật với SPC qua Vercel. Chưa xác minh kết quả dương tính bằng serial thật cho tám nguồn còn lại. LMC tính hạn từ ngày bán và số tháng, giao diện có ghi chú. Các cổng chưa tích hợp vẫn mở trang chính thức.
+
+## Tra cứu riêng
+Thủy Linh dùng biểu mẫu Tra cứu sản phẩm tại https://www.thuylinh.vn/tracuusanpham/ với serial, không dùng phiếu sửa chữa. Kiểm thử tại máy với serial được phép qua biến môi trường CHECKBH_TLC_SERIAL. Không đưa giá trị này vào Git. Kết nối Vercel đến Thủy Linh có thể bị ngắt dù tra tại máy thành công.
+Viết Sơn dùng trường search của biểu mẫu công khai. Chưa kiểm chứng bằng serial có dữ liệu. Hai nguồn này không tự nhận serial khi bấm Tra tất cả.
+ASUS yêu cầu xác nhận chính sách trên trang hãng. Chưa có kết nối API được cấp phép. CheckBH chỉ đọc văn bản người dùng dán vào trình duyệt.

@@ -1,7 +1,9 @@
-import {fetchSpc} from './spc.mjs';
-import {parseLinaco,parseLmc,parseKcc,parseDgw,parseMicrostar,parsePk,parseSonghung,parseMinhkhang,parseSpc} from './parsers.mjs';
+import {fetchSpc,fetchTlc} from './spc.mjs';
+import {parseLinaco,parseLmc,parseKcc,parseDgw,parseMicrostar,parsePk,parseSonghung,parseMinhkhang,parseSpc,parseTlc,parseVietSon} from './parsers.mjs';
 
 export const SOURCES={
+ tlc:{url:'https://www.thuylinh.vn/global/getsanpham.asp',param:'code',params:{lang:'0'},kind:'html',parse:parseTlc},
+ vietson:{url:'https://www.vietsontdc.com/index?page=tra-cuu-bao-hanh-Viet-Son',param:'search',method:'POST',multipart:true,kind:'html',parse:parseVietSon},
  linaco:{url:'https://sever.linaco.vn/api/Api.svc/web/TraCuuBaoHanhTheoSeria',param:'seria',kind:'json',parse:parseLinaco},
  lmc:{url:'https://baohanh.maytinhlmc.vn/api/lookup',param:'serial',kind:'json',parse:parseLmc},
  kccshop:{url:'https://kccshop.vn/tra-cuu-bao-hanh/ket-qua',param:'serial',kind:'html',parse:parseKcc},
@@ -76,6 +78,7 @@ async function lookupPublicForm(provider,serial,fetchImpl,signal){
  try{return await fetchImpl(dest,{method:'POST',redirect:'error',signal,headers,body});}catch{throw new Error('lookup_connection_failed');}
 }
 export async function lookupProvider(id,serial,fetchImpl=fetch){
+ if(id==='tlc' && fetchImpl===fetch)fetchImpl=fetchTlc;
  if(id==='spc' && fetchImpl===fetch)fetchImpl=fetchSpc;
  const provider=SOURCES[id];if(!provider||!validSerial(serial))return {provider:id,status:'unverified'};
  const url=new URL(provider.pathSerial?provider.url+encodeURIComponent(serial):provider.url);
@@ -85,15 +88,28 @@ export async function lookupProvider(id,serial,fetchImpl=fetch){
  try{
  const signal=AbortSignal.timeout(provider.formPage?14000:10000);
  const headers={Accept:provider.kind==='json'?'application/json':'text/html','Cache-Control':'no-cache'};
- if(method==='POST')headers['Content-Type']='application/x-www-form-urlencoded';
- const res=provider.formPage?await lookupPublicForm(provider,serial,fetchImpl,signal):await fetchImpl(url,{method,redirect:'error',signal,headers,...(method==='POST'?{body:params.toString()}:{} )});
- if(!res.ok&&!(provider.notFound404&&res.status===404))return {provider:id,status:'error',...(id==='spc'?{reason:'lookup_http_'+res.status}:{})};
- const body=await readBounded(res,provider.formNavigate?262144:65536);
+ let postBody;
+ if(id==='tlc')Object.assign(headers,{'X-Requested-With':'XMLHttpRequest',Referer:'https://www.thuylinh.vn/tracuusanpham/','User-Agent':'CheckBH/1.0 (+https://nthehieuz.github.io/checkbh/)'});
+ if(provider.multipart){
+   postBody=new FormData();
+   for(const [key,value] of params)postBody.append(key,value);
+ }else if(method==='POST'){
+   headers['Content-Type']='application/x-www-form-urlencoded';
+   postBody=params.toString();
+ }
+ const res=provider.formPage?await lookupPublicForm(provider,serial,fetchImpl,signal):await fetchImpl(url,{method,redirect:'error',signal,headers,...(method==='POST'?{body:postBody}:{} )});
+ if(!res.ok&&!(provider.notFound404&&res.status===404))return {provider:id,status:'error',...(['spc','tlc','vietson'].includes(id)?{reason:'lookup_http_'+res.status}:{})};
+ const body=await readBounded(res,provider.formNavigate||provider.multipart?262144:65536);
  const data=provider.kind==='json'?JSON.parse(body):body;
  const parsed=provider.parse(data,serial);
  if(!res.ok&&parsed.status!=='not_found')return {provider:id,status:'error'};
  return {provider:id,...parsed};
  }catch(error){
+ if(id==='tlc'||id==='vietson'){
+  const code=error?.cause?.code||error.code;
+  const reason=['RESET_ON_FORM','RESET_BEFORE_TLS','RESET_AFTER_TLS','ENOTFOUND','ECONNRESET','ECONNREFUSED','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UNABLE_TO_VERIFY_LEAF_SIGNATURE','CERT_HAS_EXPIRED','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code)?code:error.name==='TimeoutError'?'timeout':error.message==='size'?'response_size':error.name==='TypeError'?'type_error':'connection_or_format';
+  return {provider:id,status:'error',reason};
+ }
  const diagnostic=String(error?.message||'');
  const safeReason=/^form_(?:http|redirect)_\d{3}$/.test(diagnostic)?diagnostic:['form_connection_failed','form_body_failed','lookup_connection_failed','form changed','form token absent','form session absent'].includes(diagnostic)?diagnostic.replaceAll(' ','_'):'source_connection_or_format';
  return {provider:id,status:'error',...(id==='spc'?{reason:safeReason}:{})};
@@ -107,7 +123,7 @@ export async function handleWarrantyRequest(request,fetchImpl=fetch){
  const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
  if(origin&&!allowed)return json({error:'origin_not_allowed'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:allowed?204:403,headers});
- if(request.method==='GET')return json({status:'ok',version:5,providers:Object.keys(SOURCES)});
+ if(request.method==='GET')return json({status:'ok',version:6,providers:Object.keys(SOURCES)});
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json({error:'invalid_content_type'},415);
  let data;try{data=JSON.parse(await readBounded(request,2048));}catch{return json({error:'invalid_body'},400);}

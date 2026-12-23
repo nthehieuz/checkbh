@@ -136,3 +136,57 @@ export function parseSpc(html,serial,now=new Date()){
  if(!productCode&&!expiry&&!rawStatus)return invalid();
  return {status:'found',serial:clean(getField(v,'serial','so serial')),productCode,purchaseDate:iso(purchaseDate),expiry:iso(expiry),months,remainingDays:days,warrantyStatus:status==='het bao hanh'?'expired':status==='con bao hanh'?'active':statusDays(days)};
 }
+
+function verifiedRecord(fields,serial,now){
+ const id=getField(fields,'serial','serial number','so serial','so seri','ma serial','s/n','serial no','seri');
+ if(canon(id)!==canon(serial))return invalid();
+ const expiry=parseDate(getField(fields,'ngay het han','ngay het han bao hanh','han bao hanh','bao hanh den','ngay ket thuc bao hanh','ngay het bao hanh','het han bao hanh'));
+ if(!expiry)return invalid();
+ const days=Math.round((expiry-todayVN(now))/86400000);
+ return {status:'found',serial:clean(id),product:clean(getField(fields,'ten san pham','san pham','ten hang','ten thiet bi','model')),expiry:iso(expiry),remainingDays:days,warrantyStatus:statusDays(days)};
+}
+export function parseTlc(html,serial,now=new Date()){
+ if(typeof html!=='string'||!hasClass(html,'kqtitle'))return invalid();
+ const matches=[];
+ for(const list of html.matchAll(/<ul\b[^>]*>([\s\S]*?)<\/ul>/gi)){
+   const cells=Array.from(list[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi),m=>strip(m[1]));
+   if(!cells.length||cells.length%2)continue;
+   const fields=Object.create(null);
+   for(let i=0;i<cells.length;i+=2){
+     const key=norm(cells[i]);
+     if(Object.hasOwn(fields,key))return invalid();
+     fields[key]=cells[i+1];
+   }
+   if(canon(fields.serial)!==canon(serial))continue;
+   const product=clean(fields['ten san pham']),productCode=clean(fields['ma san pham']);
+   if(!product&&!productCode)continue;
+   const expiry=parseDate(fields['ngay het han bao hanh']);
+   const days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+   const term=/^(\d{1,3})\s*thang$/.exec(norm(fields['thoi han bao hanh']||''));
+   matches.push({status:'found',serial:fields.serial,product,productCode,months:term?integer(term[1],1,240):null,
+     expiry:iso(expiry),remainingDays:days,warrantyStatus:statusDays(days)});
+ }
+ if(matches.length!==1)return invalid();
+ const notice=html.match(/<div\b[^>]*class=["']thongbao["'][^>]*>([\s\S]*?)<\/div>/i);
+ if(notice&&norm(strip(notice[1]))==='san pham chinh hang duoc phan phoi boi cong ty tnhh thuong mai quoc te thuy linh'){
+   matches[0].warrantyText=strip(notice[1]);
+ }
+ return matches[0];
+}
+export function parseVietSon(html,serial,now=new Date()){
+ if(typeof html!=='string')return invalid();
+ const area=html.split(/<div\b[^>]*class=["']warranty-results-area["'][^>]*>/i)[1]?.split(/<style\b|<script\b|<footer\b/i)[0];
+ if(!area)return invalid();
+ const cards=area.split(/<div\b[^>]*class=["']result-card-item["'][^>]*>/i).slice(1);
+ const matches=[];
+ for(const card of cards){
+   const fields=Object.create(null);
+   for(const line of card.split(/<div\b[^>]*class=["']detail-line["'][^>]*>/i).slice(1)){
+     const cells=Array.from(line.matchAll(/<(span|div|strong|label|b)\b[^>]*>(.*?)<\/\1>/gis),m=>strip(m[2]));
+     if(cells.length>=2)fields[norm(cells[0])]=cells[1];
+   }
+   const result=verifiedRecord(fields,serial,now);
+   if(result.status==='found')matches.push(result);
+ }
+ return matches.length===1?matches[0]:invalid();
+}

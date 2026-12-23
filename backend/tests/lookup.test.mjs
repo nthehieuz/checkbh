@@ -111,3 +111,29 @@ test('SPC differentiates safe landing request diagnostics without logging data',
  const redirect=await lookupProvider('spc',sn,async()=>new Response(null,{status:302,headers:{Location:'https://example.com/'}}));
  assert.equal(redirect.reason,'form_redirect_302');
 });
+
+test('TLC only looks up products and rejects an empty response',async()=>{
+ const r=await lookupProvider('tlc',sn,async (url,opt)=>{
+  assert.equal(url.origin,'https://www.thuylinh.vn');
+  assert.equal(url.pathname,'/global/getsanpham.asp');
+  assert.equal(url.searchParams.get('code'),sn);
+  assert.equal(opt.method,'GET');
+  return new Response('');
+ });
+ assert.equal(r.status,'unverified');
+});
+test('Viet Son submits search only and never assumes an empty response is an expired warranty',async()=>{
+ const r=await lookupProvider('vietson',sn,async(url,opt)=>{
+   assert.equal(url.origin,'https://www.vietsontdc.com');
+   assert.equal(opt.method,'POST');
+   assert.deepEqual([...opt.body.entries()],[['search',sn]]);
+   return new Response('<div class="warranty-results-area"></div>');
+ });
+ assert.equal(r.status,'unverified');
+});
+test('Live TLC lookup using an authorized serial supplied at runtime',{skip:!process.env.CHECKBH_TLC_SERIAL},async()=>{
+ const result=await lookupProvider('tlc',process.env.CHECKBH_TLC_SERIAL);
+ assert.equal(result.status,'found');
+ assert.ok(result.serial===process.env.CHECKBH_TLC_SERIAL);
+ assert.ok(result.productCode&&result.product&&result.expiry&&result.months);
+});

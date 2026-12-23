@@ -3,7 +3,7 @@ const providers=[
 {id:'spc',name:'Vĩnh Xuân',code:'SPC',color:'#1855a5',bg:'#e8f0fc',type:'Tra cứu serial',url:'https://spc.com.vn/checkserial',note:'Tra theo serial sản phẩm trên cổng SPC. Không dùng mã phiếu sửa chữa.'},
 {id:'dgw',name:'Digiworld',code:'DGW',color:'#ba2453',bg:'#fcecf2',type:'Serial / IMEI',url:'https://ict.digiworld.com.vn/tra-cuu-han-bao-hanh.html',note:'Tra cứu thời hạn bảo hành theo serial hoặc IMEI.'},
 {id:'microstar',name:'Viễn Sơn',code:'VS',color:'#177b72',bg:'#e5f5f2',type:'Tra cứu thời hạn bảo hành',url:'https://service.microstar.vn/tracuubaohanh.php',note:'Tra cứu thời hạn bảo hành sản phẩm theo serial.'},
-{id:'tlc',name:'Thủy Linh',code:'TLC',color:'#c16916',bg:'#fff0df',type:'Serial / số phiếu',url:'https://thuylinh.vn/tra-cuu-bao-hanh/',note:'Nhập số phiếu bảo hành hoặc serial.'},
+{id:'tlc',name:'Thủy Linh',code:'TLC',color:'#c16916',bg:'#fff0df',type:'Tra cứu sản phẩm',url:'https://www.thuylinh.vn/tracuusanpham/',note:'Dùng serial sản phẩm. Cổng này không tra số phiếu sửa chữa.'},
 {id:'mh',name:'Mai Hoàng',code:'MH',color:'#9b303a',bg:'#fbecef',type:'Kiểm tra serial',url:'https://maihoang.com.vn/pages/kiem-tra-serial-bao-hanh',note:'Cổng kiểm tra serial bảo hành của Mai Hoàng.'},
 {id:'fpt',name:'Synnex FPT',code:'FPT',color:'#f06b19',bg:'#fff2e5',type:'Xác thực hàng chính hãng',url:'https://synnexfpt.com/bao-hanh/tra-cuu-san-pham-chinh-hang/',note:'Xác thực sản phẩm chính hãng, không đồng nghĩa xác nhận thời hạn bảo hành.'},
 {id:'vietson',name:'Viết Sơn',code:'VST',color:'#305ba8',bg:'#e8effe',type:'Tra cứu serial',url:'https://www.vietsontdc.com/index?page=tra-cuu-bao-hanh-Viet-Son',note:'Viết Sơn khác với Viễn Sơn.'},
@@ -21,6 +21,8 @@ const providers=[
 ];
 const $=id=>document.getElementById(id);
 let serial='',selected=[],history=[],saveEnabled=false,toastTimer;
+const trialIds=new Set(['tlc','vietson']);
+const directTargets=items=>items.filter(p=>automaticIds.has(p.id)||(items.length===1&&trialIds.has(p.id)));
 const automaticIds=new Set(['spc','dgw','microstar','linaco','lmc','kccshop','pkcomputer','songhung','minhkhang']);
 let autoState=null,autoController=null,lookupSeq=0;
 const apiUrl='https://checkbh-api.vercel.app/api/lookup';
@@ -31,11 +33,11 @@ function el(tag,cl,txt){const n=document.createElement(tag);if(cl)n.className=cl
 function add(parent,...children){parent.append(...children);return parent;}
 function button(txt,cl,fn){const b=el('button',cl,txt);b.type='button';b.addEventListener('click',fn);return b;}
 function external(p,txt,cl){const a=el('a',cl,p.supportOnly&&txt.includes('Mở cổng')?'Mở hỗ trợ':txt);a.href=p.url;a.title=p.note||'';a.target='_blank';a.rel='noopener noreferrer';return a;}
-function providerInfo(p){const logo=el('span','provider-logo',p.code);logo.style.background=p.bg;logo.style.color=p.color;const info=add(el('div','provider-info'),logo,add(el('div'),el('div','provider-name',p.name),el('div','provider-caption',automaticIds.has(p.id)?p.type+' · Tự động (thử nghiệm)':p.type)));info.title=p.note||'';return info;}
+function providerInfo(p){const logo=el('span','provider-logo',p.code);logo.style.background=p.bg;logo.style.color=p.color;const info=add(el('div','provider-info'),logo,add(el('div'),el('div','provider-name',p.name),el('div','provider-caption',trialIds.has(p.id)?p.type+' · Thử riêng':automaticIds.has(p.id)?p.type+' · Tự động (thử nghiệm)':p.type)));info.title=p.note||'';return info;}
 function card(p){return add(el('article','provider-card'),providerInfo(p),add(el('div','provider-actions'),button('Chọn tra cứu','text-btn',()=>{showView('lookup');$('provider').value=p.id;resetLookup();updateLookupHint();$('serial').focus();$('serial').scrollIntoView({behavior:'smooth',block:'center'});}),external(p,'Mở cổng','')));}
 function renderGrid(items,target){target.replaceChildren(...items.map(card));if(!items.length)target.append(el('p','muted','Không tìm thấy đơn vị phù hợp.'));}
 const groups=[['brand','Hãng sản xuất'],['distributor','Nhà phân phối'],['retail','Cửa hàng']];
-for(const [id,label] of groups){const g=el('optgroup');g.label=label;for(const p of providers.filter(x=>(x.group||'distributor')===id)){const o=el('option','',p.name+(automaticIds.has(p.id)?' · Tự động':' · Qua cổng'));o.value=p.id;g.append(o);}if(g.children.length)$('provider').append(g);}
+for(const [id,label] of groups){const g=el('optgroup');g.label=label;for(const p of providers.filter(x=>(x.group||'distributor')===id)){const o=el('option','',p.name+(trialIds.has(p.id)?' · Thử riêng':automaticIds.has(p.id)?' · Tự động':' · Qua cổng'));o.value=p.id;g.append(o);}if(g.children.length)$('provider').append(g);}
 renderGrid(providers,$('providerGrid'));renderGrid(providers,$('directoryGrid'));$('matchCount').textContent=providers.length+' đơn vị';
 function showView(v){if(!['lookup','directory','history'].includes(v))v='lookup';for(const name of ['lookup','directory','history'])$(name).hidden=name!==v;document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('crumb').textContent={lookup:'Tra cứu bảo hành',directory:'Đơn vị bảo hành',history:'Lịch sử tra cứu'}[v];if(location.hash!=='#'+v)location.hash=v;window.scrollTo({top:0,behavior:'instant'});if(v==='history')renderHistory();}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>showView(b.dataset.nav));window.addEventListener('hashchange',()=>showView(location.hash.slice(1)));
@@ -43,7 +45,7 @@ function toast(msg){clearTimeout(toastTimer);$('toast').textContent=msg;$('toast
 async function copy(s){try{await navigator.clipboard.writeText(s);toast('Đã sao chép serial.');return true;}catch{const ta=el('textarea');ta.value=s;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let success=false;try{success=document.execCommand('copy');}catch{}ta.remove();toast(success?'Đã sao chép serial.':'Không thể tự sao chép. Hãy sao chép trực tiếp từ ô serial.');return success;}}
 function persist(){try{if(saveEnabled){localStorage.setItem(setting,'true');localStorage.setItem(key,JSON.stringify(history));}else{localStorage.removeItem(setting);localStorage.removeItem(key);}}catch{toast('Trình duyệt không cho phép lưu lịch sử.');}}
 function renderAutoPanel(parent,items,s){
- const supported=items.filter(p=>automaticIds.has(p.id));
+ const supported=directTargets(items);
  if(!supported.length)return;
  const panel=el('div','auto-panel');
  const state=autoState&&autoState.serial===s&&autoState.key===supported.map(p=>p.id).join(',')?autoState:null;
@@ -68,7 +70,7 @@ function renderAutoPanel(parent,items,s){
  panel.append(area);parent.append(panel);
 }
 async function runAutoLookup(s,items){
- const supported=items.filter(p=>automaticIds.has(p.id));
+ const supported=directTargets(items);
  const seq=++lookupSeq;if(autoController)autoController.abort();
  autoController=new AbortController();
  const controller=autoController;
@@ -95,6 +97,12 @@ function updateLookupHint(){
   $('lookupConsent').textContent='ASUS yêu cầu bạn xác nhận trên trang hãng. CheckBH không tự gửi S/N. Bạn có thể dán kết quả về đây.';
   return;
  }
+ if(trialIds.has(selectedId)){
+  const p=providers.find(item=>item.id===selectedId);
+  $('lookupSubmitText').textContent=selectedId==='tlc'?'Tra sản phẩm':'Tra riêng';
+  $('lookupConsent').textContent='Bấm tra cứu để gửi serial đến '+p.name+' qua CheckBH. Kết nối đang thử nghiệm. Nếu không có phản hồi, hãy dùng cổng chính thức.';
+  return;
+ }
  const targets=selectedId==='all'?providers.filter(p=>automaticIds.has(p.id)):providers.filter(p=>p.id===selectedId&&automaticIds.has(p.id));
  $('lookupSubmitText').textContent=selectedId==='all'?'Tra tất cả':targets.length?'Tra cứu':'Xem cổng';
  $('lookupConsent').textContent=targets.length?'Khi bấm tra cứu, bạn đồng ý gửi S/N tới '+targets.map(p=>p.name).join(', ')+' qua CheckBH. Chỉ sử dụng serial bạn có quyền tra cứu.':'Đơn vị này chưa hỗ trợ kết quả trực tiếp. CheckBH sẽ hiển thị cổng tra cứu chính thức và không tự gửi serial.';
@@ -112,7 +120,13 @@ function autoResult(p,r){
    card.append(details);
    if(r.warrantyStatus==='unknown')card.append(el('p','muted','Nguồn đã trả về serial, nhưng chưa đủ dữ liệu để kết luận hạn bảo hành.'));
  }else if(status==='not_found'){card.append(el('p','muted','Không tìm thấy serial tại nguồn này; không đồng nghĩa đã hết bảo hành.'));}
- else{card.append(el('p','muted','Hãy kiểm tra tại cổng chính thức để xác nhận.'));}
+ else if(trialIds.has(p.id)){
+   card.append(el('p','muted',status==='error'?'Không kết nối được với '+p.name+'. Chưa thể kết luận về sản phẩm hoặc bảo hành.':'Chưa xác minh được dữ liệu khớp serial từ '+p.name+'.'));
+   const portal=external(p,p.id==='tlc'?'Sao chép S/N và mở Tra cứu sản phẩm':'Sao chép S/N và mở Viết Sơn','secondary result-btn');
+   portal.addEventListener('click',()=>copy(serial));
+   card.append(portal);
+   return card;
+ }else{card.append(el('p','muted','Hãy kiểm tra tại cổng chính thức để xác nhận.'));}
  card.append(external(p,'Đối chiếu nguồn','text-btn'));return card;
 }
 function formatAutoDate(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):null;}
@@ -163,14 +177,14 @@ function renderResults(){
  renderAutoPanel(r,selected,serial);
  const asus=selected.find(p=>p.id==='asus');
  if(asus&&selected.length===1){r.append(asusPanel(asus,serial));return;}
- const manual=selected.filter(p=>!automaticIds.has(p.id));
+ const manual=selected.filter(p=>!directTargets(selected).includes(p));
  if(manual.length){
   const details=el('details','manual-ports');details.open=selected.length===1;
-  details.append(el('summary','',''+manual.length+' đơn vị chưa tích hợp trực tiếp'));
-  details.append(el('p','manual-note','Các nguồn này chưa có luồng tra cứu tự động được xác minh. Đây là cổng chính thức để đối chiếu khi cần.'));
+  details.append(el('summary','',''+manual.length+' đơn vị khác ngoài Tra tất cả'));
+  details.append(el('p','manual-note','Chọn riêng Thủy Linh hoặc Viết Sơn để thử kết nối. Các nguồn khác cần xác nhận tại trang chính thức.'));
   for(const p of manual){
    const row=el('div','result-row');row.append(providerInfo(p));const recent=history.find(h=>h.serial===serial&&h.provider===p.id);
-   row.append(el('span','status',recent?recent.status:p.supportOnly?'Cần liên hệ hãng':'Chưa tích hợp'));
+   row.append(el('span','status',recent?recent.status:trialIds.has(p.id)?'Thử riêng':p.supportOnly?'Cần liên hệ hãng':'Chưa tích hợp'));
    row.append(add(el('div','result-buttons'),p.id==='asus'?button('Tra tại ASUS','secondary',()=>{$('provider').value='asus';updateLookupHint();runAutoLookup(serial,[p]);$('results').scrollIntoView();}):external(p,'Mở cổng tra cứu','secondary result-btn'),button('Ghi kết quả','secondary',()=>record(p,serial))));details.append(row);
   }r.append(details);
  }
@@ -179,7 +193,7 @@ $('lookupForm').addEventListener('submit',e=>{
  e.preventDefault();const val=$('serial').value.trim();const selectedId=$('provider').value;
  if(!val||val.length>100||/[<>\x00-\x1f\x7f]/.test(val)){ $('inputError').textContent='Vui lòng nhập số serial hợp lệ.';return;}
  const items=selectedId==='all'?providers:providers.filter(p=>p.id===selectedId);
- if(items.some(p=>automaticIds.has(p.id))&&!/^[A-Za-z0-9][A-Za-z0-9._:/ -]{1,99}$/.test(val)){$('inputError').textContent='Serial cần từ 2–100 ký tự chữ/số hoặc dấu thường dùng.';return;}
+ if(directTargets(items).length&&!/^[A-Za-z0-9][A-Za-z0-9._:/ -]{1,99}$/.test(val)){$('inputError').textContent='Serial cần từ 2–100 ký tự chữ/số hoặc dấu thường dùng.';return;}
  $('inputError').textContent='';serial=val;selected=items;runAutoLookup(serial,selected);$('results').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('clearSerial').onclick=()=>{$('serial').value='';serial='';selected=[];resetLookup();$('inputError').textContent='';$('serial').focus();};
