@@ -1,3 +1,4 @@
+import {connect} from 'node:http2';
 import {request} from 'node:https';
 import {rootCertificates} from 'node:tls';
 import {Readable} from 'node:stream';
@@ -47,20 +48,35 @@ export function fetchSpc(url, {method, headers, signal, body}) {
   return requestSource(url, {method, headers, signal, body}, ca);
 }
 
-export async function fetchTlc(url, options) {
+export async function fetchTlc(url, {signal}) {
   if (url.origin !== 'https://www.thuylinh.vn' || url.pathname !== '/global/getsanpham.asp') throw new Error('unexpected TLC URL');
-  const page=new URL('/tracuusanpham/',url);
-  const landing=await requestSource(page,{method:'GET',signal:options.signal,headers:{Accept:'text/html'}});
-  if(!landing.ok)return landing;
-  const cookies=landing.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');
-  await landing.body?.cancel();
-  return requestSource(url,{...options,headers:{...options.headers,...(cookies?{Cookie:cookies}:{})}});
+  const session=connect(url.origin,{rejectUnauthorized:true,settings:{enablePush:false}});
+  try {
+    return await new Promise((resolve,reject)=>{
+      const abort=()=>reject(signal.reason);
+      signal.addEventListener('abort',abort,{once:true});
+      session.on('error',reject);
+      const stream=session.request({':path':url.pathname+url.search,':method':'GET',
+        'accept':'text/html','cache-control':'no-cache','x-requested-with':'XMLHttpRequest',
+        'referer':url.origin+'/tracuusanpham/','user-agent':'CheckBH/1.0 (+https://nthehieuz.github.io/checkbh/)'});
+      const chunks=[];let size=0,status;
+      stream.on('response',h=>{status=h[':status'];});
+      stream.on('error',reject);
+      stream.on('close',()=>{signal.removeEventListener('abort',abort);if(!stream.readableEnded)reject(new Error('incomplete'));});
+      stream.on('data',chunk=>{size+=chunk.length;if(size>65536)reject(new Error('size'));else chunks.push(chunk);});
+      stream.on('end',()=>{
+        if(!status)return reject(new Error('incomplete'));
+        resolve(new Response(status===200?Buffer.concat(chunks):null,{status}));
+      });
+      stream.end();
+    });
+  } finally { session.destroy(); }
 }
 
 function requestSource(url, {method, headers, signal, body}, ca) {
   return new Promise((resolve, reject) => {
     const req = request(url, {
-      method, signal, ca, ...(url.hostname==='www.thuylinh.vn'?{family:4,ALPNProtocols:['http/1.1']}:{}), rejectUnauthorized: true, agent: false,
+      method, signal, ca, rejectUnauthorized: true, agent: false,
       headers: {...headers, 'User-Agent': 'CheckBH/1.0 (+https://nthehieuz.github.io/checkbh/)',
         ...(body ? {'Content-Length': Buffer.byteLength(body)} : {})}
     }, res => {
@@ -76,12 +92,7 @@ function requestSource(url, {method, headers, signal, body}, ca) {
       }
       resolve(new Response(Readable.toWeb(res), {headers:responseHeaders}));
     });
-    let secure=false;
-    req.on('socket',socket=>socket.once('secureConnect',()=>{secure=true;}));
-    req.on('error',error=>{
-      if(error.code==='ECONNRESET')error.code=url.pathname==='/tracuusanpham/'?'RESET_ON_FORM':secure?'RESET_AFTER_TLS':'RESET_BEFORE_TLS';
-      reject(error);
-    });
+    req.on('error',reject);
     req.end(body);
   });
 }

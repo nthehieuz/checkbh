@@ -89,7 +89,7 @@ export async function lookupProvider(id,serial,fetchImpl=fetch){
  const signal=AbortSignal.timeout(provider.formPage?14000:10000);
  const headers={Accept:provider.kind==='json'?'application/json':'text/html','Cache-Control':'no-cache'};
  let postBody;
- if(id==='tlc')Object.assign(headers,{'X-Requested-With':'XMLHttpRequest',Referer:'https://www.thuylinh.vn/tracuusanpham/','User-Agent':'CheckBH/1.0 (+https://nthehieuz.github.io/checkbh/)'});
+ if(id==='vietson')headers.Referer=provider.url;
  if(provider.multipart){
    postBody=new FormData();
    for(const [key,value] of params)postBody.append(key,value);
@@ -105,9 +105,9 @@ export async function lookupProvider(id,serial,fetchImpl=fetch){
  if(!res.ok&&parsed.status!=='not_found')return {provider:id,status:'error'};
  return {provider:id,...parsed};
  }catch(error){
- if(id==='tlc'||id==='vietson'){
+ if(id==='tlc'||id==='vietson'||id==='microstar'){
   const code=error?.cause?.code||error.code;
-  const reason=['RESET_ON_FORM','RESET_BEFORE_TLS','RESET_AFTER_TLS','ENOTFOUND','ECONNRESET','ECONNREFUSED','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UNABLE_TO_VERIFY_LEAF_SIGNATURE','CERT_HAS_EXPIRED','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code)?code:error.name==='TimeoutError'?'timeout':error.message==='size'?'response_size':error.name==='TypeError'?'type_error':'connection_or_format';
+  const reason=['ERR_HTTP2_ERROR','ERR_HTTP2_STREAM_CANCEL','ERR_HTTP2_STREAM_ERROR','ERR_HTTP2_GOAWAY_SESSION','ERR_HTTP2_SESSION_ERROR','ERR_HTTP2_INVALID_SESSION','ERR_HTTP2_INVALID_CONNECTION_HEADERS','ERR_HTTP2_STREAM_CLOSED','ERR_HTTP2_SOCKET_UNBOUND','ABORT_ERR','ENOTFOUND','ECONNRESET','ECONNREFUSED','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UNABLE_TO_VERIFY_LEAF_SIGNATURE','CERT_HAS_EXPIRED','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code)?code:error.name==='TimeoutError'?'timeout':error.message==='incomplete'?'incomplete':error.message==='size'?'response_size':error.name==='TypeError'?'type_error':'connection_or_format';
   return {provider:id,status:'error',reason};
  }
  const diagnostic=String(error?.message||'');
@@ -123,7 +123,7 @@ export async function handleWarrantyRequest(request,fetchImpl=fetch){
  const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
  if(origin&&!allowed)return json({error:'origin_not_allowed'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:allowed?204:403,headers});
- if(request.method==='GET')return json({status:'ok',version:6,providers:Object.keys(SOURCES)});
+ if(request.method==='GET')return json({status:'ok',version:7,providers:Object.keys(SOURCES)});
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json({error:'invalid_content_type'},415);
  let data;try{data=JSON.parse(await readBounded(request,2048));}catch{return json({error:'invalid_body'},400);}

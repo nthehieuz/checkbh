@@ -52,4 +52,11 @@ footer{display:flex;justify-content:space-between;gap:16px;margin:40px 0 0;paddi
 #lookupSubmit:disabled{opacity:.65;cursor:wait}
 @media(max-width:640px){.auto-panel{padding:8px 12px 15px}.manual-ports{margin:0 12px 14px}.auto-found{padding:13px}}
 
-.asus-paste{display:block;width:100%;min-height:96px;padding:12px;resize:vertical;border:1px solid #9daec5;border-radius:10px;font:inherit;color:inherit;background:transparent}
+.source-title{margin:24px 0 12px}
+.source-view{background:#fff;color:#17314e;border:1px solid #d7e2ed;border-radius:14px;padding:16px;margin:12px 0;min-width:0}
+.source-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.source-toolbar .provider-info{margin-right:auto}
+.source-view .muted{font-size:13px;margin:10px 0;color:#516980}
+.provider-frame{display:block;width:100%;height:clamp(380px,62vh,680px);background:white;border:1px solid #dce5ee;border-radius:10px;margin:12px 0}
+.product-frame{height:335px}
+@media(max-width:560px){.source-view{padding:10px}.product-frame{height:430px}}

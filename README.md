@@ -1,6 +1,6 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 18 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend; 2 nguồn thử riêng và 7 nguồn qua cổng chính thức. Không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 17 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend. Ba nguồn hiển thị phản hồi gốc trong khung. Năm nguồn cần thao tác trên cổng chính thức. Không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
@@ -11,7 +11,6 @@ Mở index.html hoặc chạy `python3 -m http.server 8000`. Sửa danh sách đ
 Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật tùy chọn. Synnex FPT là cổng xác thực hàng chính hãng, chưa xác nhận thời hạn bảo hành.
 
 ## Nguồn bổ sung
-- ASUS (chính hãng): https://www.asus.com/vn/support/warranty-status-inquiry/8/ — Nhập S/N và đồng ý chính sách bảo mật trên trang ASUS. Dán kết quả tiếng Việt về CheckBH để đối chiếu serial và hiển thị thông tin ngay trên trình duyệt. Không tự động gửi S/N đến ASUS.
 - Linaco: https://www.linaco.vn/pages/bao-hanh-moi — Tra cứu thông tin sản phẩm và số ngày bảo hành còn lại.
 - Vinago: https://baohanh.vinagoco.vn/ — Kiểm tra thời hạn bảo hành và xác thực sản phẩm. Không cần kích hoạt để tra cứu.
 - Song Hùng: https://songhung.vn/tra-cuu-bao-hanh — Nhập mã seri hoặc code sản phẩm trên cổng của Song Hùng.
@@ -37,7 +36,6 @@ SPC thiếu chứng chỉ trung gian Sectigo Public Server Authentication CA DV 
 
 Chạy `cd backend && npm test`. Các mẫu kiểm thử cục bộ không được dùng làm kết quả tra cứu. Đã đối chiếu một serial thật với SPC qua Vercel. Chưa xác minh kết quả dương tính bằng serial thật cho tám nguồn còn lại. LMC tính hạn từ ngày bán và số tháng, giao diện có ghi chú. Các cổng chưa tích hợp vẫn mở trang chính thức.
 
-## Tra cứu riêng
+## Tra cứu trực tiếp từ trình duyệt
 Thủy Linh dùng biểu mẫu Tra cứu sản phẩm tại https://www.thuylinh.vn/tracuusanpham/ với serial, không dùng phiếu sửa chữa. Kiểm thử tại máy với serial được phép qua biến môi trường CHECKBH_TLC_SERIAL. Không đưa giá trị này vào Git. Kết nối Vercel đến Thủy Linh có thể bị ngắt dù tra tại máy thành công.
-Viết Sơn dùng trường search của biểu mẫu công khai. Chưa kiểm chứng bằng serial có dữ liệu. Hai nguồn này không tự nhận serial khi bấm Tra tất cả.
-ASUS yêu cầu xác nhận chính sách trên trang hãng. Chưa có kết nối API được cấp phép. CheckBH chỉ đọc văn bản người dùng dán vào trình duyệt.
+Viết Sơn dùng trường search của biểu mẫu công khai. Chưa kiểm chứng bằng serial có dữ liệu. Vinago nhận mã qua tham số code. Tra tất cả gửi tới 9 nguồn qua Vercel và 3 nguồn trực tiếp từ trình duyệt (Thủy Linh, Viết Sơn, Vinago). Khung khác miền không được tính là kết quả đã xác nhận. Serial xuất hiện trong URL khi tra trực tiếp Thủy Linh, Vinago và khi thử lại Viễn Sơn bằng trình duyệt. Phản hồi Thủy Linh thiếu thông tin bảng mã nên một số trình duyệt hiển thị sai dấu tiếng Việt.

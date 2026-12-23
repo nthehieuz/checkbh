@@ -87,7 +87,7 @@ export function parseMicrostar(html,serial,now=new Date()){
  // The official form provides a single lookup by serial; the returned product table has no serial column.
  // Accept only when a product name or model actually appears.
  if(!getField(v,'item name','item model'))return invalid();
- const warranty=getField(v,'warranty'),expiry=parseDate(warranty),days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
+ const warranty=getField(v,'warranty'),expiry=parseDate(warranty)||parseDate(warranty?.match(/(?:đến|hết hạn|until|expiry)\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{4})\s*$/iu)?.[1]),days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
  const normalized=norm(warranty||'');
  return {status:'found',serial,serialFromRequest:true,product:getField(v,'item name'),productCode:getField(v,'item model'),brand:getField(v,'brand'),warrantyText:warranty,expiry:iso(expiry),remainingDays:days,warrantyStatus:normalized==='het bao hanh'?'expired':normalized==='con bao hanh'?'active':statusDays(days)};
 }
@@ -177,6 +177,8 @@ export function parseVietSon(html,serial,now=new Date()){
  if(typeof html!=='string')return invalid();
  const area=html.split(/<div\b[^>]*class=["']warranty-results-area["'][^>]*>/i)[1]?.split(/<style\b|<script\b|<footer\b/i)[0];
  if(!area)return invalid();
+ const miss=strip(area).match(/^Không tìm thấy thông tin cho mã serial:\s*(.+)$/iu);
+ if(miss&&canon(miss[1])===canon(serial))return notFound();
  const cards=area.split(/<div\b[^>]*class=["']result-card-item["'][^>]*>/i).slice(1);
  const matches=[];
  for(const card of cards){
