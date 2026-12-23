@@ -18,7 +18,6 @@ const providers=[
 {"id":"kccshop","name":"KCCSHOP","code":"KCC","color":"#b42d42","bg":"#fbe9ee","type":"Tra cứu serial","url":"https://kccshop.vn/tra-cuu-bao-hanh","note":"Nhập S/N sản phẩm tại trang tra cứu KCCSHOP.","group":"retail"},
 {"id":"lmc","name":"LMC","code":"LMC","color":"#187c5b","bg":"#e7f5ec","type":"Tra cứu serial điện tử","url":"https://baohanh.maytinhlmc.vn/","note":"Kiểm tra thông tin, hạn bảo hành và tiến trình xử lý tại LMC.","group":"retail"},
 {"id":"sstc","name":"SSTC","code":"SSTC","color":"#2861a2","bg":"#e9f1fc","type":"Tra cứu serial","url":"https://baohanh.sstc.com.vn/index","note":"Cổng công bố kiểm tra thời hạn bảo hành theo số seri. Chưa kiểm thử truy cập thực tế.","group":"brand"},
-{"id":"asrock","name":"ASRock (chính hãng)","code":"ASR","color":"#5f5d70","bg":"#f0eff6","type":"Hỗ trợ bảo hành / RMA","url":"https://www.asrock.com/support/index.asp?cat=RMA","note":"Trang hỗ trợ chính hãng ASRock; chưa xác minh được cổng trả hạn bảo hành theo S/N trực tiếp. Liên hệ đại lý hoặc gửi yêu cầu hỗ trợ.","group":"brand","supportOnly":true}
 ];
 const $=id=>document.getElementById(id);
 let serial='',selected=[],history=[],saveEnabled=false,toastTimer;
@@ -91,6 +90,11 @@ async function runAutoLookup(s,items){
 function resetLookup(){lookupSeq++;if(autoController)autoController.abort();autoController=null;autoState=null;$('lookupSubmit').disabled=false;$('results').hidden=true;}
 function updateLookupHint(){
  const selectedId=$('provider').value;
+ if(selectedId==='asus'){
+  $('lookupSubmitText').textContent='Tra tại ASUS';
+  $('lookupConsent').textContent='ASUS yêu cầu bạn xác nhận trên trang hãng. CheckBH không tự gửi S/N. Bạn có thể dán kết quả về đây.';
+  return;
+ }
  const targets=selectedId==='all'?providers.filter(p=>automaticIds.has(p.id)):providers.filter(p=>p.id===selectedId&&automaticIds.has(p.id));
  $('lookupSubmitText').textContent=selectedId==='all'?'Tra tất cả':targets.length?'Tra cứu':'Xem cổng';
  $('lookupConsent').textContent=targets.length?'Khi bấm tra cứu, bạn đồng ý gửi S/N tới '+targets.map(p=>p.name).join(', ')+' qua CheckBH. Chỉ sử dụng serial bạn có quyền tra cứu.':'Đơn vị này chưa hỗ trợ kết quả trực tiếp. CheckBH sẽ hiển thị cổng tra cứu chính thức và không tự gửi serial.';
@@ -112,10 +116,53 @@ function autoResult(p,r){
  card.append(external(p,'Đối chiếu nguồn','text-btn'));return card;
 }
 function formatAutoDate(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):null;}
+// Parse only the labels shown by ASUS Vietnam. Never send pasted text to a server.
+function readAsus(text,s){
+ const h=text.normalize('NFC').replace(/\s+/g,' ').trim();
+ if(h.length>30000||h.match(/Số serial\s*\(S\/N\)/gi)?.length!==1)return null;
+ const id=h.match(/Số serial\s*\(S\/N\) của sản phẩm\s*:\s*([a-z0-9-]+)\s+Dòng sản phẩm/i)?.[1];
+ if(!id||id.toUpperCase()!==s.toUpperCase())return null;
+ const model=h.match(/Tên model\s*:\s*(.{1,100}?)\s+Số serial/i)?.[1];
+ const status=h.match(/Tình trạng bảo hành\s*:\s*(.{1,65}?)\s+Lãnh thổ/i)?.[1];
+ const region=h.match(/Lãnh thổ bảo hành mặc định\s*:\s*(.{1,50}?)\s+(?:Trạng thái đăng ký|Ngày bắt đầu)/i)?.[1];
+ const date=m=>{
+  if(!m)return null;
+  const iso=m[1].replaceAll('/','-'),d=new Date(iso+'T00:00:00Z');
+  return Number.isFinite(+d)&&d.toISOString().slice(0,10)===iso?iso:null;
+ };
+ const start=date(h.match(/Ngày bắt đầu\s*:\s*(\d{4}\/\d{2}\/\d{2})\b/i));
+ const end=date(h.match(/Ngày hết hạn bảo hành\s*:\s*(\d{4}\/\d{2}\/\d{2})\b/i));
+ if(!model||!status||!end||(start&&start>end))return null;
+ return {id,model,status,region,start,end};
+}
+function asusPanel(p,s){
+ const panel=el('article','auto-result-card');
+ const link=external(p,'Sao chép S/N và mở ASUS','secondary result-btn');
+ link.addEventListener('click',()=>copy(s));
+ const input=el('textarea','asus-paste');
+ input.placeholder='Dán kết quả bằng Ctrl + V';input.maxLength=30000;
+ input.setAttribute('aria-label','Kết quả từ ASUS Việt Nam');
+ const out=el('div');out.setAttribute('aria-live','polite');
+ input.oninput=()=>{
+  out.replaceChildren();
+  if(!input.value.trim())return;
+  const info=readAsus(input.value,s);
+  if(!info){out.append(el('p','muted','Chưa đọc được kết quả khớp với serial. Kiểm tra S/N và sao chép đủ các dòng từ tên model đến ngày hết hạn.'));return;}
+  const dl=el('dl','auto-detail');
+  for(const [key,val] of [['Model',info.model],['Serial',info.id],['Tình trạng',info.status],['Khu vực',info.region],['Bắt đầu',formatAutoDate(info.start)],['Hết hạn',formatAutoDate(info.end)]])
+   if(val)dl.append(el('dt','',key),el('dd','',val));
+  out.append(el('p','muted','Kết quả do bạn dán từ ASUS, đã đối chiếu S/N. CheckBH không xác thực nguồn văn bản.'),dl,button('Ghi kết quả','secondary',()=>record(p,s)));
+ };
+ panel.append(providerInfo(p),el('p','manual-note','1. Mở ASUS Việt Nam, dán serial và xác nhận chính sách bảo mật nếu đồng ý. Chọn Hoàn tất.'),link,
+ el('p','manual-note','2. Sao chép từ “Tên model” đến hết ngày hết hạn và dán bên dưới. Văn bản chỉ được xử lý trên trình duyệt.'),input,out);
+ return panel;
+}
 function renderResults(){
  const r=$('results');r.hidden=false;r.replaceChildren();
  const header=add(el('div','result-header'),add(el('div'),el('h2','','Kết quả bảo hành'),el('div','serial-chip',serial)),button('Sao chép S/N','secondary',()=>copy(serial)));r.append(header);
  renderAutoPanel(r,selected,serial);
+ const asus=selected.find(p=>p.id==='asus');
+ if(asus&&selected.length===1){r.append(asusPanel(asus,serial));return;}
  const manual=selected.filter(p=>!automaticIds.has(p.id));
  if(manual.length){
   const details=el('details','manual-ports');details.open=selected.length===1;
@@ -124,7 +171,7 @@ function renderResults(){
   for(const p of manual){
    const row=el('div','result-row');row.append(providerInfo(p));const recent=history.find(h=>h.serial===serial&&h.provider===p.id);
    row.append(el('span','status',recent?recent.status:p.supportOnly?'Cần liên hệ hãng':'Chưa tích hợp'));
-   row.append(add(el('div','result-buttons'),external(p,'Mở cổng tra cứu','secondary result-btn'),button('Ghi kết quả','secondary',()=>record(p,serial))));details.append(row);
+   row.append(add(el('div','result-buttons'),p.id==='asus'?button('Tra tại ASUS','secondary',()=>{$('provider').value='asus';updateLookupHint();runAutoLookup(serial,[p]);$('results').scrollIntoView();}):external(p,'Mở cổng tra cứu','secondary result-btn'),button('Ghi kết quả','secondary',()=>record(p,serial))));details.append(row);
   }r.append(details);
  }
 }

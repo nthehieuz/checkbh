@@ -1,6 +1,6 @@
 # CheckBH — Thế Hiếu Tech
 
-Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 19 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend; 10 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
+Cổng tra cứu bảo hành linh kiện máy tính theo serial. Website hỗ trợ 18 hãng, nhà phân phối và cửa hàng: sao chép mã serial, mở cổng chính thức và ghi lại kết quả đã xác nhận. Tra cứu trực tiếp một lần bấm với Vĩnh Xuân, Digiworld, Viễn Sơn, Linaco, LMC, KCCSHOP, PKComputer, Song Hùng và Minh Khang qua backend; 9 nguồn còn lại mở cổng chính thức. Không giả lập thông tin bảo hành.
 
 ## GitHub Pages
 Website HTML/CSS/JavaScript tĩnh, không cần build. Trong Settings → Pages, chọn Source: Deploy from a branch, Branch: main, Folder: /(root), rồi Save. URL sau khi triển khai thành công: https://nthehieuz.github.io/checkbh/
@@ -11,7 +11,7 @@ Mở index.html hoặc chạy `python3 -m http.server 8000`. Sửa danh sách đ
 Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật tùy chọn. Synnex FPT là cổng xác thực hàng chính hãng, chưa xác nhận thời hạn bảo hành.
 
 ## Nguồn bổ sung
-- ASUS (chính hãng): https://www.asus.com/vn/support/warranty-status-inquiry/8/ — Nhập S/N và đồng ý chính sách bảo mật trên trang ASUS. Kết quả theo quy định hãng.
+- ASUS (chính hãng): https://www.asus.com/vn/support/warranty-status-inquiry/8/ — Nhập S/N và đồng ý chính sách bảo mật trên trang ASUS. Dán kết quả tiếng Việt về CheckBH để đối chiếu serial và hiển thị thông tin ngay trên trình duyệt. Không tự động gửi S/N đến ASUS.
 - Linaco: https://www.linaco.vn/pages/bao-hanh-moi — Tra cứu thông tin sản phẩm và số ngày bảo hành còn lại.
 - Vinago: https://baohanh.vinagoco.vn/ — Kiểm tra thời hạn bảo hành và xác thực sản phẩm. Không cần kích hoạt để tra cứu.
 - Song Hùng: https://songhung.vn/tra-cuu-bao-hanh — Nhập mã seri hoặc code sản phẩm trên cổng của Song Hùng.
@@ -21,7 +21,6 @@ Lịch sử chỉ được giữ trên thiết bị nếu người dùng bật t
 - KCCSHOP: https://kccshop.vn/tra-cuu-bao-hanh — Nhập S/N sản phẩm tại trang tra cứu KCCSHOP.
 - LMC: https://baohanh.maytinhlmc.vn/ — Kiểm tra thông tin, hạn bảo hành và tiến trình xử lý tại LMC.
 - SSTC: https://baohanh.sstc.com.vn/index — Cổng công bố kiểm tra thời hạn bảo hành theo số seri. Chưa kiểm thử truy cập thực tế.
-- ASRock (chính hãng): https://www.asrock.com/support/index.asp?cat=RMA — Trang hỗ trợ chính hãng ASRock; chưa xác minh được cổng trả hạn bảo hành theo S/N trực tiếp. Liên hệ đại lý hoặc gửi yêu cầu hỗ trợ.
 
 
 ## Backend Vercel
