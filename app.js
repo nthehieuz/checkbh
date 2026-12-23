@@ -1,6 +1,6 @@
 'use strict';
 const providers=[
-{id:'spc',name:'Vĩnh Xuân',code:'SPC',color:'#1855a5',bg:'#e8f0fc',type:'Tra cứu serial',url:'https://spc.com.vn/checkserial',note:'Cổng được dẫn chiếu công khai; chưa kiểm thử truy cập trực tiếp.'},
+{id:'spc',name:'Vĩnh Xuân',code:'SPC',color:'#1855a5',bg:'#e8f0fc',type:'Tra cứu serial',url:'https://spc.com.vn/checkserial',note:'Tra theo serial sản phẩm trên cổng SPC. Không dùng mã phiếu sửa chữa.'},
 {id:'dgw',name:'Digiworld',code:'DGW',color:'#ba2453',bg:'#fcecf2',type:'Serial / IMEI',url:'https://ict.digiworld.com.vn/tra-cuu-han-bao-hanh.html',note:'Tra cứu thời hạn bảo hành theo serial hoặc IMEI.'},
 {id:'microstar',name:'Viễn Sơn',code:'VS',color:'#177b72',bg:'#e5f5f2',type:'Tra cứu thời hạn bảo hành',url:'https://service.microstar.vn/tracuubaohanh.php',note:'Tra cứu thời hạn bảo hành sản phẩm theo serial.'},
 {id:'tlc',name:'Thủy Linh',code:'TLC',color:'#c16916',bg:'#fff0df',type:'Serial / số phiếu',url:'https://thuylinh.vn/tra-cuu-bao-hanh/',note:'Nhập số phiếu bảo hành hoặc serial.'},
@@ -22,9 +22,9 @@ const providers=[
 ];
 const $=id=>document.getElementById(id);
 let serial='',selected=[],history=[],saveEnabled=false,toastTimer;
-const automaticIds=new Set(['dgw','microstar','linaco','lmc','kccshop','pkcomputer','songhung','minhkhang']);
+const automaticIds=new Set(['spc','dgw','microstar','linaco','lmc','kccshop','pkcomputer','songhung','minhkhang']);
 let autoState=null,autoController=null,lookupSeq=0;
-const apiUrl=location.host==='checkbh.piledteal256.chatgpt.site'?'/api/lookup':'https://checkbh.piledteal256.chatgpt.site/api/lookup';
+const apiUrl='https://checkbh-api.vercel.app/api/lookup';
 const key='thtech_warranty_history_v1',setting='thtech_warranty_save_v1';
 try {saveEnabled=localStorage.getItem(setting)==='true';if(saveEnabled){const data=JSON.parse(localStorage.getItem(key)||'[]');history=Array.isArray(data)?data.filter(x=>x&&typeof x.serial==='string'&&providers.some(p=>p.id===x.provider)&&typeof x.id==='string').slice(0,200):[];}} catch{}
 $('saveHistory').checked=saveEnabled;
@@ -150,4 +150,3 @@ function renderHistory(){const h=$('historyList');h.replaceChildren();$('navCoun
 $('saveHistory').onchange=()=>{saveEnabled=$('saveHistory').checked;persist();toast(saveEnabled?'Đã bật lưu lịch sử trên thiết bị.':'Đã tắt và xóa lịch sử đã lưu trên thiết bị.');};
 $('clearHistory').onclick=()=>{if(!history.length)return;const wrap=add(el('div'),el('p','','Xóa toàn bộ kết quả đã ghi trên trình duyệt này?'));wrap.append(button('Xóa toàn bộ','primary',()=>{history=[];persist();renderHistory();if(serial&&selected.length)renderResults();$('modal').close();toast('Đã xóa lịch sử.');}));modal('Xóa lịch sử',wrap);};
 renderHistory();showView(location.hash.slice(1)||'lookup');
-

@@ -1,3 +1,4 @@
+import {fetchSpc} from './spc.mjs';
 import {parseLinaco,parseLmc,parseKcc,parseDgw,parseMicrostar,parsePk,parseSonghung,parseMinhkhang,parseSpc} from './parsers.mjs';
 
 export const SOURCES={
@@ -9,7 +10,7 @@ export const SOURCES={
  pkcomputer:{url:'https://baohanh.pkcomputer.com.vn/api/warranties/search/',pathSerial:true,notFound404:true,kind:'json',parse:parsePk},
  songhung:{url:'https://songhung.vn/tra-cuu-bao-hanh',formPage:'https://songhung.vn/tra-cuu-bao-hanh',formToken:'_token',formMarker:'lookup-result',formTokenParam:'_token',formMultipart:true,param:'serial',kind:'json',parse:parseSonghung},
  minhkhang:{url:'https://minhkhangcomputer.vn/wp-admin/admin-ajax.php',formPage:'https://minhkhangcomputer.vn/kiem-tra-bao-hanh/',formToken:'devvn_baohanh_nonce',formMarker:'form_devvn_baohanh',formTokenParam:'nonce',params:{action:'check_guarantee_period'},param:'masp',kind:'json',parse:parseMinhkhang},
- spc:{url:'https://spc.com.vn/checkserial',formPage:'https://spc.com.vn/checkserial',formToken:'authenticity_token',formMarker:'checkserial_page',formTokenParam:'authenticity_token',formInputMarker:'serialcode',formTokenBase64:true,formNeedsCookie:true,formNavigate:true,param:'serialcode',kind:'html',parse:parseSpc}
+ spc:{params:{checktype:'info'},url:'https://spc.com.vn/checkserial',formPage:'https://spc.com.vn/checkserial',formToken:'authenticity_token',formMarker:'checkserial_page',formTokenParam:'authenticity_token',formInputMarker:'serialcode',formTokenBase64:true,formNeedsCookie:true,formNavigate:true,param:'serialcode',kind:'html',parse:parseSpc}
 };
 const ALLOWED='https://nthehieuz.github.io';
 const ipRates=new Map();let inflight=0;
@@ -75,6 +76,7 @@ async function lookupPublicForm(provider,serial,fetchImpl,signal){
  try{return await fetchImpl(dest,{method:'POST',redirect:'error',signal,headers,body});}catch{throw new Error('lookup_connection_failed');}
 }
 export async function lookupProvider(id,serial,fetchImpl=fetch){
+ if(id==='spc' && fetchImpl===fetch)fetchImpl=fetchSpc;
  const provider=SOURCES[id];if(!provider||!validSerial(serial))return {provider:id,status:'unverified'};
  const url=new URL(provider.pathSerial?provider.url+encodeURIComponent(serial):provider.url);
  const params=new URLSearchParams({...provider.params,...(provider.param?{[provider.param]:serial}:{})});
@@ -105,7 +107,7 @@ export async function handleWarrantyRequest(request,fetchImpl=fetch){
  const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
  if(origin&&!allowed)return json({error:'origin_not_allowed'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:allowed?204:403,headers});
- if(request.method==='GET')return json({status:'ok',version:4,providers:Object.keys(SOURCES)});
+ if(request.method==='GET')return json({status:'ok',version:5,providers:Object.keys(SOURCES)});
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json({error:'invalid_content_type'},415);
  let data;try{data=JSON.parse(await readBounded(request,2048));}catch{return json({error:'invalid_body'},400);}

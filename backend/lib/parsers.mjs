@@ -129,7 +129,7 @@ export function parseSpc(html,serial,now=new Date()){
  const v=matches[0];
  const rawStatus=getField(v,'thong tin bao hanh'),status=norm(rawStatus||'');
  const purchaseDate=parseDate(getField(v,'ngay mua')),expiry=parseDate(getField(v,'bao hanh den'));
- const term=getField(v,'thoi han bao hanh'),monthsMatch=term? /^(\d{1,3})\s*th[aá]ng$/i.exec(term):null;
+ const term=getField(v,'thoi han bao hanh'),monthsMatch=term? /^(\d{1,3})\s*th[aá]ng$/i.exec(term.normalize('NFC')):null;
  const months=monthsMatch?integer(monthsMatch[1],0,240):null;
  const days=expiry?Math.round((expiry-todayVN(now))/86400000):null;
  const productCode=getField(v,'ma san pham');
